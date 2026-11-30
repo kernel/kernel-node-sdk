@@ -5,7 +5,7 @@
 
 ### Features
 
-* chore(stlc): seal custom-code tracking files ([17e87ee](https://github.com/kernel/kernel-node-sdk/commit/17e87ee55b24b8ce2cb47cf57d075b53ee8bc095))
+* Add an optional `domain` to Kernel credential vault items, used to show the site on collection pages and link previews ([17e87ee](https://github.com/kernel/kernel-node-sdk/commit/17e87ee55b24b8ce2cb47cf57d075b53ee8bc095))
 
 ## [0.155.0](https://github.com/kernel/kernel-node-sdk/compare/v0.154.0...v0.155.0) (2026-11-25)
 
