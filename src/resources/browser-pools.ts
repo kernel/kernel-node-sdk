@@ -108,6 +108,11 @@ export class BrowserPools extends APIResource {
    * The client should retry the request to continue waiting for a browser. The
    * acquired browser will use the pool's timeout_seconds for its idle timeout.
    *
+   * Requesting a profile returns 409 with code `profile_storage_unavailable` if the
+   * profile is stored in the organization's own storage bucket and that storage is
+   * paused or Kernel can't reach it, or the object there doesn't start with a
+   * profile archive's header or is larger than 4 GiB.
+   *
    * @example
    * ```ts
    * const response = await client.browserPools.acquire(
