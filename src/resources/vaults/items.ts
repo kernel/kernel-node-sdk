@@ -1478,6 +1478,15 @@ export interface CredentialVaultItemSpecUpdate {
    */
   description?: string;
 
+  /**
+   * Hostname of the site this login is for, such as rippling.com. Collection pages
+   * and link previews show the site's icon and domain. Setting it also puts the
+   * domain in the collection link's query string (/collect?d=<domain>#token=...),
+   * where anyone with the link can read it without the token. An empty string clears
+   * it. Display text only, not an enforced destination policy.
+   */
+  domain?: string;
+
   fields?: { [key: string]: CredentialVaultFieldUpdate };
 
   /**
@@ -1828,6 +1837,12 @@ export interface KernelCredentialVaultItemSpec {
    * destination policy.
    */
   description?: string;
+
+  /**
+   * Hostname of the site this login is for, shown on collection pages and link
+   * previews. Display text only, not an enforced destination policy.
+   */
+  domain?: string;
 }
 
 /**
@@ -1853,6 +1868,15 @@ export interface KernelCredentialVaultItemSpecInput {
    * not an enforced destination policy. At most 16 KiB in UTF-8 bytes.
    */
   description?: string;
+
+  /**
+   * Hostname of the site this login is for, such as rippling.com, without a scheme
+   * or path. Collection pages and link previews show the site's icon and domain.
+   * Setting it also puts the domain in the collection link's query string
+   * (/collect?d=<domain>#token=...), where anyone with the link can read it without
+   * the token. Display text only, not an enforced destination policy.
+   */
+  domain?: string;
 }
 
 export interface KernelCredentialVaultItemState {
