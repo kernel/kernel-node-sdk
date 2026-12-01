@@ -3,6 +3,7 @@
 export {
   Browsers,
   type BrowserAllowlistState,
+  type BrowserBandwidth,
   type BrowserCaptchaSolver,
   type BrowserCost,
   type BrowserFingerprint,

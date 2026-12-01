@@ -218,6 +218,7 @@ import {
 import { Auth } from './resources/auth/auth';
 import {
   BrowserAllowlistState,
+  BrowserBandwidth,
   BrowserCaptchaSolver,
   BrowserCost,
   BrowserCreateParams,
@@ -1369,6 +1370,7 @@ export declare namespace Kernel {
   export {
     Browsers as Browsers,
     type BrowserAllowlistState as BrowserAllowlistState,
+    type BrowserBandwidth as BrowserBandwidth,
     type BrowserCaptchaSolver as BrowserCaptchaSolver,
     type BrowserCost as BrowserCost,
     type BrowserFingerprint as BrowserFingerprint,

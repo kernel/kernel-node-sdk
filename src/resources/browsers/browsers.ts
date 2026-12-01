@@ -433,6 +433,23 @@ export interface BrowserAllowlistState {
 }
 
 /**
+ * Network bandwidth limits for a browser, in megabits per second. A limit can only
+ * be lowered from the default of 300; set 300 to return to the default. Omit a
+ * field to leave that direction unchanged.
+ */
+export interface BrowserBandwidth {
+  /**
+   * Download limit (internet to browser) in megabits per second.
+   */
+  download_mbps?: number;
+
+  /**
+   * Upload limit (browser to internet) in megabits per second.
+   */
+  upload_mbps?: number;
+}
+
+/**
  * Automatic CAPTCHA solving configuration.
  */
 export interface BrowserCaptchaSolver {
@@ -1996,6 +2013,13 @@ export interface BrowserCurlResponse {
 
 export interface BrowserCreateParams {
   /**
+   * Lower the browser's network bandwidth limits. Omit to use the default limits.
+   * Can be changed later with PATCH /browsers/{id_or_name}. Not supported on macOS
+   * browsers. The limits are not returned in browser responses.
+   */
+  bandwidth?: BrowserBandwidth;
+
+  /**
    * Automatic CAPTCHA solving. Disabled by default. Enabling it does not select a
    * proxy: when proxy is omitted, the browser uses direct egress unless
    * stealth=true.
@@ -2078,10 +2102,10 @@ export interface BrowserCreateParams {
    * changes what a Linux browser reports to websites. macOS browsers are headful and
    * run only in `us-east`. Requests can return 503 `platform_unavailable` when no
    * macOS capacity is configured. A macOS request that sets `headless: true`,
-   * `memory`, `gpu`, `video_memory`, `profile`, `fingerprint`, or a region other
-   * than `us-east` returns 400 `unsupported_configuration`, listing those fields in
-   * `unsupported_fields`. Browser locale and timezone overrides do not change
-   * placement.
+   * `memory`, `gpu`, `video_memory`, `profile`, `fingerprint`, `bandwidth`, or a
+   * region other than `us-east` returns 400 `unsupported_configuration`, listing
+   * those fields in `unsupported_fields`. Browser locale and timezone overrides do
+   * not change placement.
    */
   platform?: BrowserPlatform;
 
@@ -2313,6 +2337,14 @@ export interface BrowserRetrieveParams {
 }
 
 export interface BrowserUpdateParams {
+  /**
+   * Change the browser's network bandwidth limits. Omit to leave them unchanged. Not
+   * supported on macOS browsers or browsers from a browser pool. Returns 409 when
+   * the browser can't apply the change right now; retry later. The limits are not
+   * returned in browser responses.
+   */
+  bandwidth?: BrowserBandwidth;
+
   /**
    * Enable or disable the stealth browser's CAPTCHA solver immediately, without
    * restarting the browser or interrupting the current page. Omit to leave the
@@ -2660,6 +2692,7 @@ Browsers.Webmcp = Webmcp;
 export declare namespace Browsers {
   export {
     type BrowserAllowlistState as BrowserAllowlistState,
+    type BrowserBandwidth as BrowserBandwidth,
     type BrowserCaptchaSolver as BrowserCaptchaSolver,
     type BrowserCost as BrowserCost,
     type BrowserFingerprint as BrowserFingerprint,

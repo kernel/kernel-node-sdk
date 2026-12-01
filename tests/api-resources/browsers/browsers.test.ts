@@ -26,6 +26,7 @@ describe('resource browsers', () => {
     await expect(
       client.browsers.create(
         {
+          bandwidth: { download_mbps: 50, upload_mbps: 50 },
           captcha_solver: { enabled: true },
           chrome_policy: { foo: 'bar' },
           extensions: [{ id: 'id', name: 'name' }],
