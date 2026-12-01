@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.157.0](https://github.com/kernel/kernel-node-sdk/compare/v0.156.0...v0.157.0) (2026-12-01)
+
+
+### Features
+
+* Allow browser location overrides on macOS ([1502a05](https://github.com/kernel/kernel-node-sdk/commit/1502a058351d307c76776ed66f62d1b31c0b1180))
+* Answer 409 when a profile's storage in the customer's bucket can't be used ([fbbc205](https://github.com/kernel/kernel-node-sdk/commit/fbbc20524d2c9acfa35cc34285d4f467200042b3))
+
 ## [0.156.0](https://github.com/kernel/kernel-node-sdk/compare/v0.155.0...v0.156.0) (2026-11-30)
 
 
