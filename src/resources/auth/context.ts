@@ -55,9 +55,10 @@ export namespace AuthContext {
     method: 'api_key' | 'jwt';
 
     /**
-     * The source classification resolved by authentication middleware.
+     * The source classification resolved by authentication middleware. `vercel` is a
+     * Vercel Marketplace resource token.
      */
-    source: 'api_key' | 'oauth' | 'dashboard';
+    source: 'api_key' | 'oauth' | 'dashboard' | 'vercel';
   }
 
   /**

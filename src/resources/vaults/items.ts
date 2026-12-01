@@ -1652,13 +1652,14 @@ export interface KernelCardState {
    * security-code collection on alias-mode purchases through the spend_approval
    * action; an unused link expires after 30 minutes. Alias-mode cards become ready
    * after collection and expire at the temporary security-code alias deadline, by
-   * default five minutes later. An expired alias purchase requires a new card.
-   * recovery_required means verification, approving the purchase or issuing the
-   * one-time code has an unresolved outcome. A server-classified initial attestation
-   * failure before intent dispatch may advertise restart_verification to prepare a
-   * fresh local verification link; this does not approve spending or replay any
-   * provider request. Unclassified legacy recovery and uncertain intent creation
-   * cannot restart. Kernel never approves again or issues another code for the item
+   * default five or fifteen minutes later, depending on the card's storage backend.
+   * An expired alias purchase requires a new card. recovery_required means
+   * verification, approving the purchase or issuing the one-time code has an
+   * unresolved outcome. A server-classified initial attestation failure before
+   * intent dispatch may advertise restart_verification to prepare a fresh local
+   * verification link; this does not approve spending or replay any provider
+   * request. Unclassified legacy recovery and uncertain intent creation cannot
+   * restart. Kernel never approves again or issues another code for the item
    * automatically. To continue, delete this card and create a new purchase; the
    * cardholder approves the new purchase separately. Recovery while reporting a
    * merchant transaction cannot be deleted and must be reconciled with support. When
@@ -1731,22 +1732,23 @@ export namespace KernelCardState {
  * issuing the code. For supported cards whose network cannot be enrolled for
  * agentic tokens, authorize returns pending_authorization with a spend_approval
  * action to collect a fresh security code in a hosted field. Once collected, the
- * card is ready and can be filled before its expires_at, by default five minutes
- * after collection. An expired card requires a new purchase. Fill types those
- * details on merchant_url's origin. The amount, merchant_url and merchant_country
- * are recorded but do not restrict payment requests sent by the browser. Card
- * updates are not supported; delete and create a new item instead. With
- * single_use_card the item is instead a single-use card whose details the caller
- * supplies, such as a virtual card from its issuer. It is not funded by a payment
- * method, is ready on creation, and supports only fill: Kernel stores the details
- * encrypted, never returns them, and fills them on any https page whose
- * registrable domain (state.domains) is merchant_url's, including its subdomains.
- * Fill does not consume it. From expires_at it is expired and can no longer be
- * filled; Kernel deletes its stored details shortly after expires_at. Deleting the
- * card, its wallet or its vault deletes them immediately. amount, currency and the
- * merchant fields are recorded but not enforced. Repeating the identical request
- * returns the existing card; any other request with the same key returns 409, as
- * does repeating it once the expired card's details have been deleted.
+ * card is ready and can be filled before its expires_at, by default five or
+ * fifteen minutes after collection, depending on the card's storage backend. An
+ * expired card requires a new purchase. Fill types those details on merchant_url's
+ * origin. The amount, merchant_url and merchant_country are recorded but do not
+ * restrict payment requests sent by the browser. Card updates are not supported;
+ * delete and create a new item instead. With single_use_card the item is instead a
+ * single-use card whose details the caller supplies, such as a virtual card from
+ * its issuer. It is not funded by a payment method, is ready on creation, and
+ * supports only fill: Kernel stores the details encrypted, never returns them, and
+ * fills them on any https page whose registrable domain (state.domains) is
+ * merchant_url's, including its subdomains. Fill does not consume it. From
+ * expires_at it is expired and can no longer be filled; Kernel deletes its stored
+ * details shortly after expires_at. Deleting the card, its wallet or its vault
+ * deletes them immediately. amount, currency and the merchant fields are recorded
+ * but not enforced. Repeating the identical request returns the existing card; any
+ * other request with the same key returns 409, as does repeating it once the
+ * expired card's details have been deleted.
  */
 export interface KernelCardVaultItemSpec {
   /**
