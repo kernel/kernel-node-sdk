@@ -18,7 +18,11 @@ export class Connections extends APIResource {
   /**
    * Creates an auth connection for a profile and domain combination. If the provided
    * profile_name does not exist, it is created automatically. Returns 409 Conflict
-   * if an auth connection already exists for the given profile and domain.
+   * if an auth connection already exists for the given profile and domain. Returns
+   * 400 with code `profile_storage_unavailable` if a new profile would be stored in
+   * the organization's own storage bucket and that storage is paused, or with code
+   * `conflict` if that storage's configuration changed while the profile was being
+   * created; retry the request.
    *
    * @example
    * ```ts
