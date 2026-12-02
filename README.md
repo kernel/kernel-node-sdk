@@ -242,9 +242,8 @@ Available log levels, from most to least verbose:
 - `'error'` - Show only errors
 - `'off'` - Disable all logging
 
-At the `'debug'` level, all HTTP requests and responses are logged, including headers and bodies.
-Some authentication-related headers are redacted, but sensitive data in request and response bodies
-may still be visible.
+At the `'debug'` level, HTTP diagnostics include the method, URL origin, response status, and timing.
+Log output omits URL credentials, paths, query strings, fragments, headers, and bodies.
 
 #### Custom logger
 

@@ -2,7 +2,6 @@
 
 import { hasOwn } from './values';
 import { type Kernel } from '../../client';
-import { RequestOptions } from '../request-options';
 
 type LogFn = (message: string, ...rest: unknown[]) => void;
 export type Logger = {
@@ -84,45 +83,21 @@ export function loggerFor(client: Kernel): Logger {
   return levelLogger;
 }
 
-export const formatRequestDetails = (details: {
-  options?: RequestOptions | undefined;
-  headers?: Headers | Record<string, string> | undefined;
+export function formatLogURL(url: string): string {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return '[invalid URL]';
+  }
+}
+
+export function formatRequestDetails(details: {
   retryOfRequestLogID?: string | undefined;
-  retryOf?: string | undefined;
   url?: string | undefined;
   status?: number | undefined;
   method?: string | undefined;
   durationMs?: number | undefined;
-  message?: unknown;
-  body?: unknown;
-}) => {
-  if (details.options) {
-    details.options = { ...details.options };
-    delete details.options['headers']; // redundant + leaks internals
-  }
-  if (details.headers) {
-    details.headers = Object.fromEntries(
-      (details.headers instanceof Headers ? [...details.headers] : Object.entries(details.headers)).map(
-        ([name, value]) => [
-          name,
-          (
-            name.toLowerCase() === 'authorization' ||
-            name.toLowerCase() === 'api-key' ||
-            name.toLowerCase() === 'x-api-key' ||
-            name.toLowerCase() === 'cookie' ||
-            name.toLowerCase() === 'set-cookie'
-          ) ?
-            '***'
-          : value,
-        ],
-      ),
-    );
-  }
-  if ('retryOfRequestLogID' in details) {
-    if (details.retryOfRequestLogID) {
-      details.retryOf = details.retryOfRequestLogID;
-    }
-    delete details.retryOfRequestLogID;
-  }
-  return details;
-};
+}) {
+  const { retryOfRequestLogID, ...metadata } = details;
+  return retryOfRequestLogID ? { ...metadata, retryOf: retryOfRequestLogID } : metadata;
+}

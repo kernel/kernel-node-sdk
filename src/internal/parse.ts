@@ -18,8 +18,6 @@ export async function defaultParseResponse<T>(client: Kernel, props: APIResponse
   const { response, requestLogID, retryOfRequestLogID, startTime } = props;
   const body = await (async () => {
     if (props.options.stream) {
-      loggerFor(client).debug('response', response.status, response.url, response.headers, response.body);
-
       // Note: there is an invariant here that isn't represented in the type system
       // that if you set `stream: true` the response type must also be `Stream<T>`
 
@@ -60,9 +58,7 @@ export async function defaultParseResponse<T>(client: Kernel, props: APIResponse
     `[${requestLogID}] response parsed`,
     formatRequestDetails({
       retryOfRequestLogID,
-      url: response.url,
       status: response.status,
-      body,
       durationMs: Date.now() - startTime,
     }),
   );

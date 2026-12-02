@@ -48,8 +48,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
           try {
             yield JSON.parse(sse.data) as Item;
           } catch (e) {
-            logger.error(`Could not parse message into JSON:`, sse.data);
-            logger.error(`From chunk:`, sse.raw);
+            logger.error('Could not parse SSE message into JSON');
             throw e;
           }
         }
