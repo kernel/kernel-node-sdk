@@ -218,6 +218,7 @@ import {
 import { Auth } from './resources/auth/auth';
 import {
   BrowserAllowlistState,
+  BrowserBandwidth,
   BrowserCaptchaSolver,
   BrowserCost,
   BrowserCreateParams,
@@ -330,6 +331,7 @@ import { readEnv } from './internal/utils/env';
 import {
   type LogLevel,
   type Logger,
+  formatLogURL,
   formatRequestDetails,
   loggerFor,
   parseLogLevel,
@@ -740,6 +742,7 @@ export class Kernel {
     /** Not an API request ID, just for correlating local log entries. */
     const requestLogID = 'log_' + ((Math.random() * (1 << 24)) | 0).toString(16).padStart(6, '0');
     const retryLogStr = retryOfRequestLogID === undefined ? '' : `, retryOf: ${retryOfRequestLogID}`;
+    const logURL = formatLogURL(url);
     const startTime = Date.now();
 
     loggerFor(this).debug(
@@ -747,9 +750,7 @@ export class Kernel {
       formatRequestDetails({
         retryOfRequestLogID,
         method: options.method,
-        url,
-        options,
-        headers: req.headers,
+        url: logURL,
       }),
     );
 
@@ -781,9 +782,8 @@ export class Kernel {
           `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (${retryMessage})`,
           formatRequestDetails({
             retryOfRequestLogID,
-            url,
+            url: logURL,
             durationMs: headersTime - startTime,
-            message: response.message,
           }),
         );
         return this.retryRequest(options, retriesRemaining, retryOfRequestLogID ?? requestLogID);
@@ -795,9 +795,8 @@ export class Kernel {
         `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (error; no more retries left)`,
         formatRequestDetails({
           retryOfRequestLogID,
-          url,
+          url: logURL,
           durationMs: headersTime - startTime,
-          message: response.message,
         }),
       );
       if (isTimeout) {
@@ -806,7 +805,7 @@ export class Kernel {
       throw new Errors.APIConnectionError({ cause: response });
     }
 
-    const responseInfo = `[${requestLogID}${retryLogStr}] ${req.method} ${url} ${
+    const responseInfo = `[${requestLogID}${retryLogStr}] ${req.method} ${logURL} ${
       response.ok ? 'succeeded' : 'failed'
     } with status ${response.status} in ${headersTime - startTime}ms`;
 
@@ -834,9 +833,8 @@ export class Kernel {
           `[${requestLogID}] response error (${retryMessage})`,
           formatRequestDetails({
             retryOfRequestLogID,
-            url: response.url,
+            url: logURL,
             status: response.status,
-            headers: response.headers,
             durationMs: headersTime - startTime,
           }),
         );
@@ -860,10 +858,8 @@ export class Kernel {
         `[${requestLogID}] response error (${retryMessage})`,
         formatRequestDetails({
           retryOfRequestLogID,
-          url: response.url,
+          url: logURL,
           status: response.status,
-          headers: response.headers,
-          message: errMessage,
           durationMs: Date.now() - startTime,
         }),
       );
@@ -877,9 +873,8 @@ export class Kernel {
       `[${requestLogID}] response start`,
       formatRequestDetails({
         retryOfRequestLogID,
-        url: response.url,
+        url: logURL,
         status: response.status,
-        headers: response.headers,
         durationMs: headersTime - startTime,
       }),
     );
@@ -1369,6 +1364,7 @@ export declare namespace Kernel {
   export {
     Browsers as Browsers,
     type BrowserAllowlistState as BrowserAllowlistState,
+    type BrowserBandwidth as BrowserBandwidth,
     type BrowserCaptchaSolver as BrowserCaptchaSolver,
     type BrowserCost as BrowserCost,
     type BrowserFingerprint as BrowserFingerprint,

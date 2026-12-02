@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.158.0](https://github.com/kernel/kernel-node-sdk/compare/v0.157.0...v0.158.0) (2026-12-02)
+
+
+### Features
+
+* Keep macOS browsers warm in a per-host hot pool ([1ec8dc8](https://github.com/kernel/kernel-node-sdk/commit/1ec8dc887af1e5b5ef7e70a2b84dfa712843d59d))
+* Let browsers lower their network bandwidth ([f132f9c](https://github.com/kernel/kernel-node-sdk/commit/f132f9c945bd4106f69ffeb423b23637986b9cb0))
+* Validate proxy check URLs without resolving the hostname ([0020da3](https://github.com/kernel/kernel-node-sdk/commit/0020da37762e83685d80a7b4046d56913ee159f5))
+
+
+### Bug Fixes
+
+* keep credentials out of HTTP client logs ([#23](https://github.com/kernel/kernel-node-sdk/issues/23)) ([17e6820](https://github.com/kernel/kernel-node-sdk/commit/17e68203427c2a0dd764abaf412aab7f8710a31e))
+
 ## [0.157.0](https://github.com/kernel/kernel-node-sdk/compare/v0.156.0...v0.157.0) (2026-12-01)
 
 
