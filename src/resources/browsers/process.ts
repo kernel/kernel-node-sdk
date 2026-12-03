@@ -287,7 +287,8 @@ export interface ProcessStdoutStreamResponse {
 
 export interface ProcessExecParams {
   /**
-   * Executable or shell command to run.
+   * Executable to run, as a path or a name on PATH. Not run through a shell; for
+   * shell syntax, use /bin/sh with ["-c", "<script>"] in args.
    */
   command: string;
 
@@ -353,7 +354,8 @@ export interface ProcessResizeParams {
 
 export interface ProcessSpawnParams {
   /**
-   * Executable or shell command to run.
+   * Executable to run, as a path or a name on PATH. Not run through a shell; for
+   * shell syntax, use /bin/sh with ["-c", "<script>"] in args.
    */
   command: string;
 
