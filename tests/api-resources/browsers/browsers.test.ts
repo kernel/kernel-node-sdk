@@ -61,6 +61,7 @@ describe('resource browsers', () => {
           },
           proxy_id: 'proxy_id',
           region: 'us-east',
+          standby_idle_timeout_seconds: 3,
           start_replay: true,
           start_url: 'https://example.com',
           stealth: true,

@@ -610,6 +610,12 @@ export namespace InvocationListBrowsersResponse {
     replay?: Browser.Replay;
 
     /**
+     * Seconds the browser waits after its last connection closes before entering
+     * standby. Omitted when the browser uses the platform default.
+     */
+    standby_idle_timeout_seconds?: number;
+
+    /**
      * URL the session was most recently asked to navigate to, if any. Recorded for
      * debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
      * without waiting for it to load, and any errors (DNS failure, bad status,

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.159.0](https://github.com/kernel/kernel-node-sdk/compare/v0.158.0...v0.159.0) (2026-12-03)
+
+
+### Features
+
+* Gate macOS browsers to paid Start-Up and Enterprise plans ([8225601](https://github.com/kernel/kernel-node-sdk/commit/82256019abcfcc7d2b670beecf6d71eafa6205f9))
+* Let customers set the standby idle timeout per browser ([8015e57](https://github.com/kernel/kernel-node-sdk/commit/8015e573dc843d7054fe0d901c164100c13634d4))
+
 ## [0.158.0](https://github.com/kernel/kernel-node-sdk/compare/v0.157.0...v0.158.0) (2026-12-02)
 
 

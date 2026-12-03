@@ -1153,6 +1153,12 @@ export interface BrowserCreateResponse {
   replay?: BrowserCreateResponse.Replay;
 
   /**
+   * Seconds the browser waits after its last connection closes before entering
+   * standby. Omitted when the browser uses the platform default.
+   */
+  standby_idle_timeout_seconds?: number;
+
+  /**
    * URL the session was most recently asked to navigate to, if any. Recorded for
    * debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
    * without waiting for it to load, and any errors (DNS failure, bad status,
@@ -1400,6 +1406,12 @@ export interface BrowserRetrieveResponse {
    * `GET /browsers/{id_or_name}/replays`.
    */
   replay?: BrowserRetrieveResponse.Replay;
+
+  /**
+   * Seconds the browser waits after its last connection closes before entering
+   * standby. Omitted when the browser uses the platform default.
+   */
+  standby_idle_timeout_seconds?: number;
 
   /**
    * URL the session was most recently asked to navigate to, if any. Recorded for
@@ -1651,6 +1663,12 @@ export interface BrowserUpdateResponse {
   replay?: BrowserUpdateResponse.Replay;
 
   /**
+   * Seconds the browser waits after its last connection closes before entering
+   * standby. Omitted when the browser uses the platform default.
+   */
+  standby_idle_timeout_seconds?: number;
+
+  /**
    * URL the session was most recently asked to navigate to, if any. Recorded for
    * debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
    * without waiting for it to load, and any errors (DNS failure, bad status,
@@ -1900,6 +1918,12 @@ export interface BrowserListResponse {
   replay?: BrowserListResponse.Replay;
 
   /**
+   * Seconds the browser waits after its last connection closes before entering
+   * standby. Omitted when the browser uses the platform default.
+   */
+  standby_idle_timeout_seconds?: number;
+
+  /**
    * URL the session was most recently asked to navigate to, if any. Recorded for
    * debugging. Navigation is fire-and-forget — the URL is dispatched to the browser
    * without waiting for it to load, and any errors (DNS failure, bad status,
@@ -2099,13 +2123,15 @@ export interface BrowserCreateParams {
   /**
    * Host platform for the browser. Omit it, or set `os` to `linux`, for a Linux
    * browser. This is the operating system the browser runs on; `fingerprint.os` only
-   * changes what a Linux browser reports to websites. macOS browsers are headful and
-   * run only in `us-east`. Requests can return 503 `platform_unavailable` when no
-   * macOS capacity is configured. A macOS request that sets `headless: true`,
-   * `memory`, `gpu`, `video_memory`, `profile`, `fingerprint`, `bandwidth`, or a
-   * region other than `us-east` returns 400 `unsupported_configuration`, listing
-   * those fields in `unsupported_fields`. Browser locale and timezone overrides do
-   * not change placement.
+   * changes what a Linux browser reports to websites. macOS browsers require an
+   * active paid Start-Up or Enterprise plan; other plans get 403
+   * `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
+   * Requests can return 503 `platform_unavailable` when no macOS capacity is
+   * configured. A macOS request that sets `headless: true`, `memory`, `gpu`,
+   * `video_memory`, `profile`, `fingerprint`, `bandwidth`,
+   * `standby_idle_timeout_seconds`, or a region other than `us-east` returns 400
+   * `unsupported_configuration`, listing those fields in `unsupported_fields`.
+   * Browser locale and timezone overrides do not change placement.
    */
   platform?: BrowserPlatform;
 
@@ -2138,6 +2164,16 @@ export interface BrowserCreateParams {
    * us-east when omitted on create.
    */
   region?: 'us-east' | 'us-west' | 'eu-west' | 'ap-southeast';
+
+  /**
+   * Seconds the browser waits after its last connection (CDP, WebDriver, or live
+   * view) closes before entering standby. A shorter value reduces billed idle time
+   * for bursty workloads; a longer value keeps the browser awake between closely
+   * spaced connections. Defaults to the platform default when omitted. Minimum
+   * allowed is 3 seconds. Maximum allowed is 300 seconds. Not supported with
+   * gpu=true or on macOS. Can be changed later via PATCH /browsers/{id_or_name}.
+   */
+  standby_idle_timeout_seconds?: number;
 
   /**
    * Start replay recording as part of creating this browser session.
@@ -2402,6 +2438,14 @@ export interface BrowserUpdateParams {
    * to remove proxy. Deprecated in favor of proxy.
    */
   proxy_id?: string | null;
+
+  /**
+   * Seconds the browser waits after its last connection closes before entering
+   * standby. Omit to leave unchanged. Minimum allowed is 3 seconds. Maximum allowed
+   * is 300 seconds. Not supported on GPU browsers or macOS browsers. A browser
+   * acquired from a browser pool returns to the platform default when released.
+   */
+  standby_idle_timeout_seconds?: number;
 
   /**
    * Optional URL to navigate the browser to after applying this update. When a
