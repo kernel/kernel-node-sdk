@@ -69,4 +69,42 @@ describe('resource reports', () => {
       type: 'type',
     });
   });
+
+  // Mock server tests are disabled
+  test.skip('query: only required params', async () => {
+    const responsePromise = client.reports.query({
+      aggregate: { operation: 'count' },
+      group_by: ['data.symptom'],
+      occurred_after: '2019-12-27T18:11:19.117Z',
+      occurred_before: '2019-12-27T18:11:19.117Z',
+      type: 'bot_detection.observation',
+    });
+    const rawResponse = await responsePromise.asResponse();
+    expect(rawResponse).toBeInstanceOf(Response);
+    const response = await responsePromise;
+    expect(response).not.toBeInstanceOf(Response);
+    const dataAndResponse = await responsePromise.withResponse();
+    expect(dataAndResponse.data).toBe(response);
+    expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  // Mock server tests are disabled
+  test.skip('query: required and optional params', async () => {
+    const response = await client.reports.query({
+      aggregate: { operation: 'count', field: 'field' },
+      group_by: ['data.symptom'],
+      occurred_after: '2019-12-27T18:11:19.117Z',
+      occurred_before: '2019-12-27T18:11:19.117Z',
+      type: 'bot_detection.observation',
+      filters: { foo: 'string' },
+      limit: 1,
+      schema_version: 1,
+      task_filter: {
+        browser_ids: ['x'],
+        metadata: { foo: 'string' },
+        started_after: '2019-12-27T18:11:19.117Z',
+        started_before: '2019-12-27T18:11:19.117Z',
+      },
+    });
+  });
 });

@@ -219,8 +219,10 @@ export {
 export {
   Reports,
   type Report,
+  type ReportQueryResponse,
   type ReportCreateParams,
   type ReportListParams,
+  type ReportQueryParams,
   type ReportsOffsetPagination,
 } from './reports';
 export {

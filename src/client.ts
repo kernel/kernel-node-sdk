@@ -148,6 +148,8 @@ import {
   Report,
   ReportCreateParams,
   ReportListParams,
+  ReportQueryParams,
+  ReportQueryResponse,
   Reports,
   ReportsOffsetPagination,
 } from './resources/reports';
@@ -1430,9 +1432,11 @@ export declare namespace Kernel {
   export {
     Reports as Reports,
     type Report as Report,
+    type ReportQueryResponse as ReportQueryResponse,
     type ReportsOffsetPagination as ReportsOffsetPagination,
     type ReportCreateParams as ReportCreateParams,
     type ReportListParams as ReportListParams,
+    type ReportQueryParams as ReportQueryParams,
   };
 
   export {
