@@ -2170,7 +2170,7 @@ export interface BrowserCreateParams {
    * view) closes before entering standby. A shorter value reduces billed idle time
    * for bursty workloads; a longer value keeps the browser awake between closely
    * spaced connections. Defaults to the platform default when omitted. Minimum
-   * allowed is 3 seconds. Maximum allowed is 300 seconds. Not supported with
+   * allowed is 10 seconds. Maximum allowed is 300 seconds. Not supported with
    * gpu=true or on macOS. Can be changed later via PATCH /browsers/{id_or_name}.
    */
   standby_idle_timeout_seconds?: number;
@@ -2441,7 +2441,7 @@ export interface BrowserUpdateParams {
 
   /**
    * Seconds the browser waits after its last connection closes before entering
-   * standby. Omit to leave unchanged. Minimum allowed is 3 seconds. Maximum allowed
+   * standby. Omit to leave unchanged. Minimum allowed is 10 seconds. Maximum allowed
    * is 300 seconds. Not supported on GPU browsers or macOS browsers. A browser
    * acquired from a browser pool returns to the platform default when released.
    */

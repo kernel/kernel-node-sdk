@@ -410,12 +410,14 @@ Methods:
 Types:
 
 - <code><a href="./src/resources/reports.ts">Report</a></code>
+- <code><a href="./src/resources/reports.ts">ReportQueryResponse</a></code>
 
 Methods:
 
 - <code title="post /reports">client.reports.<a href="./src/resources/reports.ts">create</a>({ ...params }) -> Report</code>
 - <code title="get /reports/{id}">client.reports.<a href="./src/resources/reports.ts">retrieve</a>(id) -> Report</code>
 - <code title="get /reports">client.reports.<a href="./src/resources/reports.ts">list</a>({ ...params }) -> ReportsOffsetPagination</code>
+- <code title="post /reports/query">client.reports.<a href="./src/resources/reports.ts">query</a>({ ...params }) -> ReportQueryResponse</code>
 
 # ReportTypes
 

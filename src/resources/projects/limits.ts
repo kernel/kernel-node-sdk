@@ -43,6 +43,14 @@ export class Limits extends APIResource {
 
 export interface ProjectLimits {
   /**
+   * Current concurrent browsers in this project, counting active on-demand sessions
+   * and browser pool reservations. Compare against `max_concurrent_sessions`, or the
+   * organization's `default_project_max_concurrent_sessions` when this project has
+   * no override.
+   */
+  concurrent_sessions_used: number;
+
+  /**
    * Maximum concurrent app invocations for this project. Null means no project-level
    * cap.
    */
