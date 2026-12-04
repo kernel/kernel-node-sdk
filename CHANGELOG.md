@@ -3,9 +3,20 @@
 ## [0.160.0](https://github.com/kernel/kernel-node-sdk/compare/v0.159.0...v0.160.0) (2026-12-04)
 
 
+### ⚠ BREAKING CHANGES
+
+* The API now rejects a standby idle timeout below 10 seconds (previously 3) for browsers and browser pools ([45420d6](https://github.com/kernel/kernel-node-sdk/commit/45420d6f37b299aa313ad650ea10f49cd07f62bb))
+
+
 ### Features
 
-* chore(stlc): seal custom-code tracking files ([45420d6](https://github.com/kernel/kernel-node-sdk/commit/45420d6f37b299aa313ad650ea10f49cd07f62bb))
+* Add a query method on reports for report aggregates (`POST /reports/query`) ([45420d6](https://github.com/kernel/kernel-node-sdk/commit/45420d6f37b299aa313ad650ea10f49cd07f62bb))
+* Report current concurrent browser usage in project limits (`concurrent_sessions_used`) ([45420d6](https://github.com/kernel/kernel-node-sdk/commit/45420d6f37b299aa313ad650ea10f49cd07f62bb))
+
+
+### Bug Fixes
+
+* Fix misleading ProcessExecRequest.command description ([99c034b](https://github.com/kernel/kernel-node-sdk/commit/99c034bc3acb3b8e49eb2bb3897511a25e213ce2))
 
 ## [0.159.0](https://github.com/kernel/kernel-node-sdk/compare/v0.158.0...v0.159.0) (2026-12-03)
 
