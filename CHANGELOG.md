@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.161.0](https://github.com/kernel/kernel-node-sdk/compare/v0.160.0...v0.161.0) (2026-12-05)
+
+
+### Features
+
+* Add per-project browser create rate limits ([4693c21](https://github.com/kernel/kernel-node-sdk/commit/4693c21642d57b09566361074491aa3878666054))
+
 ## [0.160.0](https://github.com/kernel/kernel-node-sdk/compare/v0.159.0...v0.160.0) (2026-12-04)
 
 
