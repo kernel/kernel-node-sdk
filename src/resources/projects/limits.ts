@@ -51,6 +51,12 @@ export interface ProjectLimits {
   concurrent_sessions_used: number;
 
   /**
+   * Maximum browser creations (`browsers.create()`) per minute for this project.
+   * Null means no project-level cap (subject to organization-level rate limits).
+   */
+  max_browser_creates_per_minute?: number | null;
+
+  /**
    * Maximum concurrent app invocations for this project. Null means no project-level
    * cap.
    */
@@ -72,6 +78,12 @@ export interface ProjectLimits {
 
 export interface UpdateProjectLimitsRequest {
   /**
+   * Maximum browser creations (`browsers.create()`) per minute for this project. Set
+   * to 0 to remove the cap; omit to leave unchanged.
+   */
+  max_browser_creates_per_minute?: number | null;
+
+  /**
    * Maximum concurrent app invocations for this project. Set to 0 to remove the cap;
    * omit to leave unchanged.
    */
@@ -92,6 +104,12 @@ export interface UpdateProjectLimitsRequest {
 }
 
 export interface LimitUpdateParams {
+  /**
+   * Maximum browser creations (`browsers.create()`) per minute for this project. Set
+   * to 0 to remove the cap; omit to leave unchanged.
+   */
+  max_browser_creates_per_minute?: number | null;
+
   /**
    * Maximum concurrent app invocations for this project. Set to 0 to remove the cap;
    * omit to leave unchanged.
