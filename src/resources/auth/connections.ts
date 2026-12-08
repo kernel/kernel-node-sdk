@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
+import * as ConnectionsAPI from './connections';
 import * as Shared from '../shared';
 import * as BrowsersAPI from '../browsers/browsers';
 import * as TelemetryAPI from '../browsers/telemetry';
@@ -414,12 +415,19 @@ export interface ManagedAuth {
   discovered_fields?: Array<ManagedAuth.DiscoveredField> | null;
 
   /**
-   * Machine-readable error code (present when flow_status=failed)
+   * Machine-readable error code from ManagedAuthErrorCode (present when
+   * flow_status=FAILED or EXPIRED)
    */
   error_code?: string | null;
 
   /**
-   * Error message (present when flow_status=failed)
+   * Scrubbed 1-sentence UI-blocker reason for the latest failed attempt. Omitted for
+   * BAA and ZDR organizations.
+   */
+  error_detail?: string | null;
+
+  /**
+   * Error message (present when flow_status=FAILED or EXPIRED)
    */
   error_message?: string | null;
 
@@ -519,6 +527,11 @@ export interface ManagedAuth {
   last_auth_check_at?: string;
 
   /**
+   * Latest recorded health check for an auth connection.
+   */
+  last_health_check?: ManagedAuthHealthCheckSummary | null;
+
+  /**
    * Browser live view URL for debugging (present when flow in progress)
    */
   live_view_url?: string | null;
@@ -535,10 +548,21 @@ export interface ManagedAuth {
   mfa_options?: Array<ManagedAuth.MfaOption> | null;
 
   /**
+   * Stripped page URL where the latest failed attempt stopped (query and fragment
+   * removed; host-only for BAA and ZDR organizations).
+   */
+  page_url?: string | null;
+
+  /**
    * SSO buttons available (present when flow_step=awaiting_input; may also be
    * present with awaiting_external_action as fallback actions)
    */
   pending_sso_buttons?: Array<ManagedAuth.PendingSSOButton> | null;
+
+  /**
+   * Phase of a managed auth attempt where it stopped.
+   */
+  phase?: ManagedAuthPhase | null;
 
   /**
    * URL where the browser landed after successful login
@@ -1388,6 +1412,128 @@ export namespace ManagedAuthCreateRequest {
 }
 
 /**
+ * Canonical machine-readable error code for managed auth operations.
+ */
+export type ManagedAuthErrorCode =
+  | 'account_action_required'
+  | 'account_choice_required'
+  | 'account_locked'
+  | 'already_exists'
+  | 'awaiting_input_timeout'
+  | 'bot_detected'
+  | 'browser_create_failed'
+  | 'browser_error'
+  | 'captcha_blocked'
+  | 'credential_provider_unavailable'
+  | 'credentials_invalid'
+  | 'customer_input_required'
+  | 'domain_not_allowed'
+  | 'element_not_found'
+  | 'email_code_required'
+  | 'external_action_required'
+  | 'external_action_timeout'
+  | 'flow_failed'
+  | 'flow_timeout'
+  | 'insufficient_plan'
+  | 'internal_error'
+  | 'login_form_not_found'
+  | 'max_attempts_reached'
+  | 'max_steps_exceeded'
+  | 'mfa_required'
+  | 'navigation_confused'
+  | 'network_error'
+  | 'no_active_flow'
+  | 'not_found'
+  | 'org_limit_exceeded'
+  | 'profile_storage_unavailable'
+  | 'provider_unavailable'
+  | 'rate_limited'
+  | 'region_not_enabled'
+  | 'session_expired'
+  | 'sms_code_required'
+  | 'stuck_in_loop'
+  | 'superseded_by_new_login'
+  | 'totp_code_rejected'
+  | 'totp_required'
+  | 'unsatisfiable_challenge'
+  | 'unsupported_auth_method'
+  | 'unsupported_page_control'
+  | 'website_error';
+
+/**
+ * Strongest visible session evidence reported by the health-check verifier.
+ */
+export type ManagedAuthHealthCheckEvidence =
+  | 'private_user_content'
+  | 'signed_in_identity'
+  | 'logout_control'
+  | 'login_form'
+  | 'sign_in_control'
+  | 'none';
+
+/**
+ * Verifier outcome for a managed auth health check, separate from connection
+ * status changes.
+ */
+export type ManagedAuthHealthCheckResult = 'SUCCEEDED' | 'SIGNED_OUT' | 'INCONCLUSIVE' | 'FAILED';
+
+/**
+ * Latest recorded health check for an auth connection.
+ */
+export interface ManagedAuthHealthCheckSummary {
+  /**
+   * Identifier of the health check record.
+   */
+  id: string;
+
+  /**
+   * When the health check ran.
+   */
+  at: string;
+
+  /**
+   * Connection status after the health check (AUTHENTICATED or NEEDS_AUTH).
+   * INCONCLUSIVE and transient FAILED checks retain the connection's prior status
+   * (including AUTHENTICATED), while terminal configuration failures set NEEDS_AUTH;
+   * check `result` for the check outcome.
+   */
+  status: 'AUTHENTICATED' | 'NEEDS_AUTH';
+
+  /**
+   * Canonical error code when result is FAILED.
+   */
+  error_code?: string;
+
+  /**
+   * Strongest visible session evidence reported by the health-check verifier.
+   */
+  evidence?: ManagedAuthHealthCheckEvidence;
+
+  /**
+   * Stripped page URL checked (query and fragment removed; host-only for BAA and ZDR
+   * organizations).
+   */
+  page_url?: string;
+
+  /**
+   * Replay recording ID for the health check browser session, if recording was
+   * enabled.
+   */
+  replay_id?: string;
+
+  /**
+   * Verifier outcome for a managed auth health check, separate from connection
+   * status changes.
+   */
+  result?: ManagedAuthHealthCheckResult;
+}
+
+/**
+ * Phase of a managed auth attempt where it stopped.
+ */
+export type ManagedAuthPhase = 'navigate_to_login' | 'log_in' | 'check_logged_in';
+
+/**
  * A single event in an auth connection's history — a login attempt, an automatic
  * re-auth attempt, or a health check.
  */
@@ -1399,8 +1545,10 @@ export interface ManagedAuthTimelineEvent {
 
   /**
    * Outcome of the event. For login/reauth events this is the flow status
-   * (IN_PROGRESS, SUCCESS, EXPIRED, CANCELED, FAILED). For health_check events it is
-   * the observed session state (AUTHENTICATED, NEEDS_AUTH).
+   * (IN_PROGRESS, SUCCESS, EXPIRED, CANCELED, FAILED). For health_check events this
+   * is the connection status after the check (AUTHENTICATED or NEEDS_AUTH);
+   * INCONCLUSIVE and transient FAILED checks retain the prior status rather than
+   * confirming authentication, so check `result` for the verdict.
    */
   status: 'IN_PROGRESS' | 'SUCCESS' | 'EXPIRED' | 'CANCELED' | 'FAILED' | 'AUTHENTICATED' | 'NEEDS_AUTH';
 
@@ -1428,14 +1576,37 @@ export interface ManagedAuthTimelineEvent {
   completed_at?: string;
 
   /**
-   * Machine-readable error code. Present when a login/reauth event failed.
+   * Machine-readable error code from ManagedAuthErrorCode. Present when an attempt
+   * or health check failed or expired.
    */
   error_code?: string;
 
   /**
-   * Human-readable error message. Present when a login/reauth event failed.
+   * Scrubbed 1-sentence UI-blocker reason. Omitted for BAA and ZDR organizations.
+   */
+  error_detail?: string;
+
+  /**
+   * Human-readable error message. Present when a login/reauth event failed or
+   * expired.
    */
   error_message?: string;
+
+  /**
+   * Strongest visible session evidence reported by the health-check verifier.
+   */
+  evidence?: ManagedAuthHealthCheckEvidence;
+
+  /**
+   * Stripped page URL where the attempt stopped or health check ran (query and
+   * fragment removed; host-only for BAA and ZDR organizations).
+   */
+  page_url?: string;
+
+  /**
+   * Phase of a managed auth attempt where it stopped.
+   */
+  phase?: ManagedAuthPhase;
 
   /**
    * The session state observed before this event. Present for health_check events
@@ -1448,6 +1619,12 @@ export interface ManagedAuthTimelineEvent {
    * enabled.
    */
   replay_id?: string;
+
+  /**
+   * Verifier outcome for a managed auth health check, separate from connection
+   * status changes.
+   */
+  result?: ManagedAuthHealthCheckResult;
 
   /**
    * The step the flow reached. Present for login/reauth events.
@@ -1830,12 +2007,19 @@ export namespace ConnectionFollowResponse {
     discovered_fields?: Array<ManagedAuthStateEvent.DiscoveredField>;
 
     /**
-     * Machine-readable error code (present when flow_status=FAILED).
+     * Machine-readable error code from ManagedAuthErrorCode (present when
+     * flow_status=FAILED or EXPIRED).
      */
     error_code?: string;
 
     /**
-     * Error message (present when flow_status=FAILED).
+     * Scrubbed 1-sentence UI-blocker reason to help write login instructions. Omitted
+     * for BAA and ZDR organizations.
+     */
+    error_detail?: string;
+
+    /**
+     * Error message (present when flow_status=FAILED or EXPIRED).
      */
     error_message?: string;
 
@@ -1879,10 +2063,21 @@ export namespace ConnectionFollowResponse {
     mfa_options?: Array<ManagedAuthStateEvent.MfaOption>;
 
     /**
+     * Stripped page URL where the failed attempt stopped (query and fragment removed;
+     * host-only for BAA and ZDR organizations).
+     */
+    page_url?: string;
+
+    /**
      * SSO buttons available (present when flow_step=AWAITING_INPUT; may also be
      * present with AWAITING_EXTERNAL_ACTION as fallback actions).
      */
     pending_sso_buttons?: Array<ManagedAuthStateEvent.PendingSSOButton>;
+
+    /**
+     * Phase of a managed auth attempt where it stopped.
+     */
+    phase?: ConnectionsAPI.ManagedAuthPhase;
 
     /**
      * URL where the browser landed after successful login.
@@ -2878,6 +3073,11 @@ export declare namespace Connections {
     type ManagedAuthBrowserConfig as ManagedAuthBrowserConfig,
     type ManagedAuthBrowserLocation as ManagedAuthBrowserLocation,
     type ManagedAuthCreateRequest as ManagedAuthCreateRequest,
+    type ManagedAuthErrorCode as ManagedAuthErrorCode,
+    type ManagedAuthHealthCheckEvidence as ManagedAuthHealthCheckEvidence,
+    type ManagedAuthHealthCheckResult as ManagedAuthHealthCheckResult,
+    type ManagedAuthHealthCheckSummary as ManagedAuthHealthCheckSummary,
+    type ManagedAuthPhase as ManagedAuthPhase,
     type ManagedAuthTimelineEvent as ManagedAuthTimelineEvent,
     type ManagedAuthUpdateRequest as ManagedAuthUpdateRequest,
     type SubmitFieldsRequest as SubmitFieldsRequest,

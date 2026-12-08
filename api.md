@@ -464,6 +464,11 @@ Types:
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthBrowserConfig</a></code>
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthBrowserLocation</a></code>
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthCreateRequest</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthErrorCode</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthHealthCheckEvidence</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthHealthCheckResult</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthHealthCheckSummary</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthPhase</a></code>
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthTimelineEvent</a></code>
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthUpdateRequest</a></code>
 - <code><a href="./src/resources/auth/connections.ts">SubmitFieldsRequest</a></code>
