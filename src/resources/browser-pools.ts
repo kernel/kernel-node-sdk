@@ -110,8 +110,9 @@ export class BrowserPools extends APIResource {
    *
    * Requesting a profile returns 409 with code `profile_storage_unavailable` if the
    * profile is stored in the organization's own storage bucket and that storage is
-   * paused or Kernel can't reach it, or the object there doesn't start with a
-   * profile archive's header or is larger than 4 GiB.
+   * paused or was removed (no browser is leased when the unavailable storage is
+   * found before one is taken), or Kernel can't reach it, or the object there
+   * doesn't start with a profile archive's header or is larger than 4 GiB.
    *
    * @example
    * ```ts
