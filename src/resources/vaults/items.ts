@@ -436,11 +436,13 @@ export interface ArmPasskeyVaultItemOperationRequest {
  * inspection errors occur before any provider request and can be retried once the
  * browser is on the checkout page. Kernel cards accept browser_id but not
  * page_url: browser_id names the browser that will pay, which must have this vault
- * attached. For cards whose cardholder enters a fresh CVC on an encrypting card
- * form, Kernel tries to route that browser through the card vault's proxy as soon
- * as the CVC is entered, so authorize before the browser opens the payment step
- * and retrieve the card until fill is advertised before opening it. Other cards,
- * and any card whose routing fails, are routed at their first fill.
+ * attached. Authorize does not need card-form fields or selectors. For cards whose
+ * cardholder enters a fresh CVC on an encrypting card form, Kernel tries to route
+ * that browser through the card vault's proxy as soon as the CVC is entered, so
+ * when possible authorize and retrieve the card until fill is advertised before
+ * opening the payment step, or reload/re-enter the payment step once fill is
+ * advertised if it was already open. Other cards, and any card whose routing
+ * fails, are routed at their first fill.
  */
 export interface AuthorizeVaultItemOperationRequest {
   type: 'authorize';
@@ -883,7 +885,8 @@ export interface ConfirmTransactionVaultItemOperationRequest {
   amount: number;
 
   /**
-   * Must match the approved purchase currency.
+   * Must match the approved purchase currency (case-insensitive ISO 4217 code,
+   * normalized to uppercase).
    */
   currency: string;
 
@@ -4891,7 +4894,8 @@ export declare namespace ItemPerformOperationParams {
     amount: number;
 
     /**
-     * Body param: Must match the approved purchase currency.
+     * Body param: Must match the approved purchase currency (case-insensitive ISO 4217
+     * code, normalized to uppercase).
      */
     currency: string;
 
