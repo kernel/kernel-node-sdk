@@ -580,7 +580,8 @@ test('update-docs.yml: each run audits every release since the recorded one', ()
         UPDATE_BRANCH: 'sdk-docs-update',
       });
       assert.equal(result.status, 0, result.stdout + result.stderr);
-      git(docsDir, 'push', '-qf', 'origin', 'sdk-docs-update');
+      // Publish pushes and edits the PR only after a commit.
+      if (result.outputs.committed === 'true') git(docsDir, 'push', '-qf', 'origin', 'sdk-docs-update');
       return docsDir;
     };
     const recordedOn = (docsDir) => readFileSync(join(docsDir, record), 'utf8');
@@ -680,6 +681,10 @@ test('update-docs.yml: each run audits every release since the recorded one', ()
 
 test('update-docs.yml: publish runs after every successful generate', () => {
   const docs = load('update-docs.yml');
+  const pr = docs.step('publish', 'Open or update docs PR');
+  assert.match(pr, /COMMITTED: \$\{\{ steps\.apply\.outputs\.committed \}\}\n/);
+  assert.ok(pr.indexOf('if [[ "$COMMITTED" != true ]]') < pr.indexOf('git push'));
+  assert.match(docs.step('publish', 'Apply validated changes'), /\n        id: apply\n/);
   assert.match(docs.jobText.publish, /\n    if: needs\.generate\.result == 'success'\n/);
   assert.doesNotMatch(docs.step('generate', 'Upload validated changes'), /\n        if: /);
   assert.doesNotMatch(docs.step('publish', 'Download validated changes'), /\n        if: /);

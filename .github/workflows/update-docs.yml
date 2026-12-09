@@ -489,6 +489,7 @@ jobs:
           persist-credentials: false
 
       - name: Apply validated changes
+        id: apply
         working-directory: docs
         run: |
           git config user.name 'kernel-internal[bot]'
@@ -528,6 +529,7 @@ jobs:
           fi
           if ! git diff --cached --quiet; then
             git commit -q -m "Docs: Update for Node SDK $SDK_VERSION"
+            echo "committed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Generate docs repository token
@@ -545,7 +547,13 @@ jobs:
         working-directory: docs
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          COMMITTED: ${{ steps.apply.outputs.committed }}
         run: |
+          # A re-audit that added nothing leaves the branch and its PR as they are.
+          if [[ "$COMMITTED" != true ]]; then
+            echo "Nothing new to publish for SDK $SDK_VERSION."
+            exit 0
+          fi
           if git diff --quiet origin/main HEAD; then
             echo "Docs are already up to date."
             exit 0
