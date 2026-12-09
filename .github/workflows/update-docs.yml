@@ -518,10 +518,17 @@ jobs:
             fi
           fi
           # Written after the allowlist check, which keeps the agent from editing it.
-          mkdir -p "$(dirname "$VERSION_RECORD")"
-          printf '%s\n' "$SDK_VERSION" > "$VERSION_RECORD"
-          git add "$VERSION_RECORD"
-          git commit -q -m "Docs: Update for Node SDK $SDK_VERSION"
+          # A since_version re-audit can run for a release already recorded, so the
+          # record only moves forward and a run with nothing to add commits nothing.
+          recorded=$(cat "$VERSION_RECORD" 2>/dev/null || true)
+          if [[ "$(printf '%s\n' "$recorded" "$SDK_VERSION" | sort -V | tail -1)" == "$SDK_VERSION" ]]; then
+            mkdir -p "$(dirname "$VERSION_RECORD")"
+            printf '%s\n' "$SDK_VERSION" > "$VERSION_RECORD"
+            git add "$VERSION_RECORD"
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Docs: Update for Node SDK $SDK_VERSION"
+          fi
 
       - name: Generate docs repository token
         id: app-token

@@ -580,10 +580,10 @@ test('update-docs.yml: each run audits every release since the recorded one', ()
         UPDATE_BRANCH: 'sdk-docs-update',
       });
       assert.equal(result.status, 0, result.stdout + result.stderr);
-      assert.equal(readFileSync(join(docsDir, record), 'utf8'), `${version}\n`);
       git(docsDir, 'push', '-qf', 'origin', 'sdk-docs-update');
       return docsDir;
     };
+    const recordedOn = (docsDir) => readFileSync(join(docsDir, record), 'utf8');
 
     newOrigin('docs', { 'a.mdx': 'base\n', [record]: '0.1.0\n' });
 
@@ -595,7 +595,7 @@ test('update-docs.yml: each run audits every release since the recorded one', ()
     assert.equal(afterFailure.from, '0.1.0');
 
     // A run that changes no docs still records its release, so the next run starts after it.
-    publish('docs', '0.3.0', afterFailure);
+    assert.equal(recordedOn(publish('docs', '0.3.0', afterFailure)), '0.3.0\n');
     const next = prepare('docs', '0.4.0');
     assert.equal(next.outputs.rebased, 'true');
     assert.equal(next.from, '0.3.0');
@@ -608,6 +608,18 @@ test('update-docs.yml: each run audits every release since the recorded one', ()
     assert.equal(prepare('docs', '0.3.0', { since: '0.1.0' }).from, '0.1.0');
     assert.equal(prepare('docs', '0.4.0', { since: '0.2.0' }).from, '0.2.0');
 
+    // A re-audit of a recorded release that changes nothing publishes nothing new.
+    const reaudit = prepare('docs', '0.3.0', { since: '0.1.0' });
+    const head = git(clone('docs'), 'rev-parse', 'origin/sdk-docs-update');
+    const unchanged = publish('docs', '0.3.0', reaudit);
+    assert.equal(git(unchanged, 'rev-parse', 'HEAD'), head);
+    assert.equal(recordedOn(unchanged), '0.3.0\n');
+    // Nor does a re-audit for an older release move the record back.
+    assert.equal(
+      recordedOn(publish('docs', '0.2.0', prepare('docs', '0.2.0', { since: '0.1.0' }))),
+      '0.3.0\n',
+    );
+
     // A changed run publishes the docs change and the record together.
     const patch = 'diff --git a/b.mdx b/b.mdx\n--- a/b.mdx\n+++ b/b.mdx\n@@ -1 +1 @@\n-old\n+new\n';
     const seeded = clone('docs');
@@ -616,6 +628,7 @@ test('update-docs.yml: each run audits every release since the recorded one', ()
     const changedRun = prepare('docs', '0.4.0');
     const published = publish('docs', '0.4.0', changedRun, patch);
     assert.equal(readFileSync(join(published, 'b.mdx'), 'utf8'), 'new\n');
+    assert.equal(recordedOn(published), '0.4.0\n');
     assert.equal(git(published, 'log', '-1', '--format=%s'), 'Docs: Update for Node SDK 0.4.0');
 
     // A regenerated branch falls back to main's record and re-audits what it dropped.
@@ -656,7 +669,7 @@ test('update-docs.yml: each run audits every release since the recorded one', ()
     const seed = prepare('unseeded', '0.3.0', { since: '0.1.0' });
     assert.equal(seed.status, 0, seed.stdout + seed.stderr);
     assert.equal(seed.from, '0.1.0');
-    publish('unseeded', '0.3.0', seed);
+    assert.equal(recordedOn(publish('unseeded', '0.3.0', seed)), '0.3.0\n');
     assert.equal(prepare('unseeded', '0.4.0').from, '0.3.0');
 
     assert.match(prepare('unseeded', '0.4.0', { since: '9.9.9' }).stdout, /No SDK release v9\.9\.9/);
