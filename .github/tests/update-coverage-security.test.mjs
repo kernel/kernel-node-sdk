@@ -485,3 +485,116 @@ test('publishing runs in a separate job that never executes repository code', ()
     assert.doesNotMatch(entry, /continue-on-error: true|always\(\)/);
   }
 });
+
+test('update-docs.yml: a regenerated branch re-audits the releases its commits covered', () => {
+  const docs = load('update-docs.yml');
+  const script = runScript(docs.step('context', 'Prepare update branch and SDK diff'));
+  const bot = '260533166+kernel-internal[bot]@users.noreply.github.com';
+  const dir = mkdtempSync(join(tmpdir(), 'docs-prepare-'));
+  try {
+    const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    const commit = (cwd, file, content, message, email = 't@example.com') => {
+      writeFileSync(join(cwd, file), content);
+      git(cwd, 'add', file);
+      git(cwd, '-c', 'user.name=t', '-c', `user.email=${email}`, 'commit', '-qm', message);
+    };
+
+    const sdk = join(dir, 'sdk');
+    mkdirSync(sdk);
+    git(sdk, 'init', '-q', '-b', 'main');
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      commit(sdk, 'api.md', `api ${version}\n`, `release ${version}`);
+      git(sdk, 'tag', `v${version}`);
+    }
+
+    const seed = join(dir, 'seed');
+    mkdirSync(seed);
+    git(seed, 'init', '-q', '-b', 'main');
+    commit(seed, 'a.mdx', 'base\n', 'base');
+    git(seed, 'switch', '-qc', 'sdk-docs-update');
+    commit(seed, 'a.mdx', 'bot 0.2.0\n', 'Docs: Update for Node SDK 0.2.0', bot);
+    commit(seed, 'b.mdx', 'bot 0.3.0\n', 'Docs: Update for Node SDK 0.3.0', bot);
+    git(seed, 'switch', '-q', 'main');
+    commit(seed, 'a.mdx', 'main moved\n', 'main moved');
+    git(dir, 'clone', '-q', '--bare', seed, 'origin.git');
+
+    const prepare = (setup) => {
+      const docsDir = join(dir, 'docs');
+      rmSync(docsDir, { recursive: true, force: true });
+      git(dir, 'clone', '-q', join(dir, 'origin.git'), 'docs');
+      setup?.(docsDir);
+      const temp = join(dir, 'temp');
+      rmSync(temp, { recursive: true, force: true });
+      mkdirSync(temp);
+      const output = join(temp, 'output');
+      writeFileSync(output, '');
+      const result = spawnSync('bash', ['-e', '-c', script], {
+        cwd: docsDir,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          RUNNER_TEMP: temp,
+          GITHUB_OUTPUT: output,
+          SDK_VERSION: '0.4.0',
+          SDK_SHA: git(sdk, 'rev-parse', 'v0.4.0'),
+          SINCE_VERSION: '',
+          UPDATE_BRANCH: 'sdk-docs-update',
+        },
+      });
+      const outputs = Object.fromEntries(
+        readFileSync(output, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => line.split(/=(.*)/s).slice(0, 2)),
+      );
+      const diff =
+        existsSync(join(temp, 'sdk-diff.patch')) ? readFileSync(join(temp, 'sdk-diff.patch'), 'utf8') : '';
+      return { ...result, outputs, diff };
+    };
+
+    // Main never recorded these releases, so the audit starts before 0.2.0, not at 0.3.0.
+    const regenerated = prepare();
+    assert.equal(regenerated.status, 0, regenerated.stdout + regenerated.stderr);
+    assert.equal(regenerated.outputs.regenerated, 'true');
+    assert.equal(regenerated.outputs.update, 'true');
+    assert.match(
+      regenerated.stdout,
+      /conflicts with main at \w+ Docs: Update for Node SDK 0\.2\.0 \(a\.mdx\)/,
+    );
+    assert.match(regenerated.diff, /^-api 0\.1\.0$/m);
+    assert.match(regenerated.diff, /^\+api 0\.4\.0$/m);
+
+    // A human commit stops regeneration and names the commit to keep.
+    const human = prepare((docsDir) => {
+      git(docsDir, 'switch', '-q', 'sdk-docs-update');
+      commit(docsDir, 'b.mdx', 'human edit\n', 'Human edit');
+      git(docsDir, 'push', '-q', 'origin', 'sdk-docs-update');
+      git(docsDir, 'switch', '-q', 'main');
+      git(docsDir, 'branch', '-q', '-D', 'sdk-docs-update');
+    });
+    assert.notEqual(human.status, 0);
+    assert.match(human.stdout, /has human commits, so it cannot be regenerated/);
+    assert.match(human.stdout, /^\w+ t@example\.com Human edit$/m);
+    assert.doesNotMatch(human.stdout, new RegExp(`^\\w+ ${bot.replace(/[[\]+.]/g, '\\$&')} `, 'm'));
+    assert.equal(human.outputs.regenerated, undefined);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('update-docs.yml: a regenerated branch without changes is deleted only if unchanged', () => {
+  const docs = load('update-docs.yml');
+  assert.match(
+    docs.jobText.publish,
+    /if: needs\.generate\.outputs\.changed == 'true' \|\| needs\.generate\.outputs\.regenerated == 'true'\n/,
+  );
+  assert.match(docs.step('publish', 'Download validated changes'), /if: env\.CHANGED == 'true'\n/);
+  const apply = docs.step('publish', 'Apply validated changes');
+  assert.ok(apply.indexOf('AGENT_BASE_TREE') < apply.indexOf('if [[ "$CHANGED" != true ]]'));
+  const publish = docs.step('publish', 'Open or update docs PR');
+  // The lease keeps a branch someone pushed to after the context job.
+  assert.match(
+    publish,
+    /if \[\[ "\$CHANGED" != true \]\]; then[\s\S]*git push --force-with-lease="\$UPDATE_BRANCH:\$UPDATE_SHA" origin --delete "\$UPDATE_BRANCH"[\s\S]*exit 0\n\s+fi/,
+  );
+});
