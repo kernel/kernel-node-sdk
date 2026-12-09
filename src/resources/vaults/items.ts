@@ -423,7 +423,7 @@ export interface ArmPasskeyVaultItemOperationRequest {
 }
 
 /**
- * Authorize a Link, Kernel or Shop Pay card using its existing purchase
+ * Authorize a Link, Kernel, VGS or Shop Pay card using its existing purchase
  * specification. Use only after explicit user approval and when the item
  * advertises authorize; follow the advertised operation's description. For a Link
  * or Shop Pay card, pass browser_id and page_url together while the browser is on
@@ -434,15 +434,16 @@ export interface ArmPasskeyVaultItemOperationRequest {
  * merchant origin. Once approval has been requested, browser_id and page_url are
  * ignored and authorize only re-checks the request. Browser and checkout
  * inspection errors occur before any provider request and can be retried once the
- * browser is on the checkout page. Kernel cards accept browser_id but not
+ * browser is on the checkout page. Kernel and VGS cards accept browser_id but not
  * page_url: browser_id names the browser that will pay, which must have this vault
- * attached. Authorize does not need card-form fields or selectors. For cards whose
- * cardholder enters a fresh CVC on an encrypting card form, Kernel tries to route
- * that browser through the card vault's proxy as soon as the CVC is entered, so
+ * attached. Authorize does not need card-form fields or selectors. For Kernel
+ * cards whose cardholder enters a fresh CVC on an encrypting card form, and for
+ * VGS cards whose browser egress chains through its proxy, Kernel tries to route
+ * that browser through the card vault's proxy as soon as the card is ready, so
  * when possible authorize and retrieve the card until fill is advertised before
  * opening the payment step, or reload/re-enter the payment step once fill is
- * advertised if it was already open. Other cards, and any card whose routing
- * fails, are routed at their first fill.
+ * advertised if it was already open. Other cards, non-chaining VGS browsers, and
+ * any card whose early routing fails are routed at their first fill.
  */
 export interface AuthorizeVaultItemOperationRequest {
   type: 'authorize';
