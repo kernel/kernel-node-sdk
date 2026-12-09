@@ -102,6 +102,7 @@ Types:
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserAllowlistState</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserBandwidth</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserCaptchaSolver</a></code>
+- <code><a href="./src/resources/browsers/browsers.ts">BrowserChallengeHandling</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserCost</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserFingerprint</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserLocation</a></code>

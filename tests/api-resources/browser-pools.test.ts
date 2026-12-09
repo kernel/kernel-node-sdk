@@ -25,6 +25,7 @@ describe('resource browserPools', () => {
     const response = await client.browserPools.create({
       size: 10,
       captcha_solver: { enabled: true },
+      challenge_handling: { enabled: true },
       chrome_policy: { foo: 'bar' },
       extensions: [{ id: 'id', name: 'name' }],
       fill_rate_per_minute: 0,

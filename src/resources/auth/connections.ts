@@ -972,14 +972,21 @@ export namespace ManagedAuth {
  */
 export interface ManagedAuthBrowserConfig {
   /**
-   * Automatic CAPTCHA solving for managed auth browser sessions. When provided
-   * without stealth, stealth no longer defaults to true. Enabling it does not select
-   * a proxy: a connection on direct egress stays there; set proxy.mode=default for
-   * Kernel's default stealth proxy. Turning it off on a connection that uses
-   * Kernel's default stealth proxy moves it to direct egress. Omit on update to keep
-   * the current setting, or on login to inherit it.
+   * @deprecated Deprecated alias of challenge_handling. Cannot be combined with a
+   * different challenge_handling value. Responses report the same value as
+   * challenge_handling.
    */
   captcha_solver?: BrowsersAPI.BrowserCaptchaSolver;
+
+  /**
+   * Automatic challenge handling, including CAPTCHA solving, for managed auth
+   * browser sessions. When provided without stealth, stealth no longer defaults to
+   * true. Enabling it does not select a proxy: a connection on direct egress stays
+   * there; set proxy.mode=auto for Kernel's default stealth proxy. Turning it off on
+   * a connection that uses Kernel's default stealth proxy moves it to direct egress.
+   * Omit on update to keep the current setting, or on login to inherit it.
+   */
+  challenge_handling?: BrowsersAPI.BrowserChallengeHandling;
 
   /**
    * Browser locale for the connection's login, reauthentication, and health-check
@@ -988,9 +995,9 @@ export interface ManagedAuthBrowserConfig {
   location?: ManagedAuthBrowserLocation;
 
   /**
-   * Proxy configuration for managed auth browser sessions. Omit on create to derive
-   * the default from stealth, or on update and login to preserve or inherit the
-   * connection default.
+   * Proxy configuration for managed auth browser sessions. Provide exactly one of
+   * mode, id, or name. Omit on create to derive the default from stealth, or on
+   * update and login to preserve or inherit the connection default.
    */
   proxy?: BrowsersAPI.BrowserProxyConfig;
 
@@ -1002,13 +1009,13 @@ export interface ManagedAuthBrowserConfig {
   region?: 'us-east' | 'us-west' | 'eu-west' | 'ap-southeast';
 
   /**
-   * @deprecated Whether managed auth browser sessions use stealth mode: CAPTCHA
-   * solving with Kernel's default stealth proxy unless proxy is set. Defaults to
-   * true when neither stealth nor captcha_solver is provided. Cannot be combined
-   * with captcha_solver.enabled=false. Setting it does not change an existing proxy,
-   * including direct egress; use proxy.mode=default for Kernel's default stealth
-   * proxy. Reports true for a connection with only captcha_solver enabled; proxy
-   * shows its egress. Deprecated in favor of captcha_solver and proxy.
+   * @deprecated Whether managed auth browser sessions use stealth mode: challenge
+   * handling with Kernel's default stealth proxy unless proxy is set. Defaults to
+   * true when neither stealth nor challenge_handling is provided. Cannot be combined
+   * with challenge_handling.enabled=false. Setting it does not change an existing
+   * proxy, including direct egress; use proxy.mode=auto for Kernel's default stealth
+   * proxy. Reports true for a connection with only challenge_handling enabled; proxy
+   * shows its egress. Deprecated in favor of challenge_handling and proxy.
    */
   stealth?: boolean;
 

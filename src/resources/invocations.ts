@@ -449,7 +449,8 @@ export interface InvocationListBrowsersResponse {
 export namespace InvocationListBrowsersResponse {
   export interface Browser {
     /**
-     * Automatic CAPTCHA solving configuration.
+     * @deprecated Deprecated alias of challenge_handling. Always reports the same
+     * value.
      */
     captcha_solver: BrowsersAPI.BrowserCaptchaSolver;
 
@@ -484,10 +485,10 @@ export namespace InvocationListBrowsersResponse {
     session_id: string;
 
     /**
-     * @deprecated Whether the browser session has CAPTCHA solving enabled, in which
-     * case proxy.mode=default uses Kernel's default stealth proxy. A browser created
-     * with only captcha_solver reports true with proxy.mode=direct. Deprecated in
-     * favor of captcha_solver and proxy.
+     * @deprecated Whether the browser session has challenge handling enabled, in which
+     * case proxy.mode=auto uses Kernel's default stealth proxy. A browser created with
+     * only challenge_handling reports true with proxy.mode=direct. Deprecated in favor
+     * of challenge_handling and proxy.
      */
     stealth: boolean;
 
@@ -511,6 +512,11 @@ export namespace InvocationListBrowsersResponse {
      * browsers.
      */
     browser_live_view_url?: string;
+
+    /**
+     * Automatic challenge handling configuration, including CAPTCHA solving.
+     */
+    challenge_handling?: BrowsersAPI.BrowserChallengeHandling;
 
     /**
      * Custom Chrome enterprise policy overrides that were applied to this browser
