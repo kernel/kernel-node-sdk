@@ -154,7 +154,8 @@ export interface DestinationCreateParams {
    * `/v1/metrics` — an endpoint that already carries one is rejected.
    *
    * Must be http or https, must resolve to a public address, and must carry no query
-   * string or fragment. Examples: `https://api.honeycomb.io`,
+   * string, fragment, or username and password. Send credentials in `headers`, for
+   * example as `Authorization`. Examples: `https://api.honeycomb.io`,
    * `https://otlp-gateway-prod-us-east-0.grafana.net/otlp`,
    * `https://otlp.datadoghq.com` (Datadog's OTLP intake for US1, not its logs
    * intake).
