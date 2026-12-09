@@ -60,7 +60,6 @@ jobs:
       main_sha: ${{ steps.prepare.outputs.main_sha }}
       update_sha: ${{ steps.prepare.outputs.update_sha }}
       rebased: ${{ steps.prepare.outputs.rebased }}
-      regenerated: ${{ steps.prepare.outputs.regenerated }}
       agent_base_tree: ${{ steps.prepare.outputs.agent_base_tree }}
       context_artifact_id: ${{ steps.upload-context.outputs.artifact-id }}
     env:
@@ -68,6 +67,7 @@ jobs:
       SDK_SHA: ${{ needs.sdk-version.outputs.sha }}
       SINCE_VERSION: ${{ inputs.since_version }}
       UPDATE_BRANCH: sdk-docs-update
+      VERSION_RECORD: .docs/audited-node-sdk-version
     steps:
       - name: Checkout updater instructions
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -105,8 +105,8 @@ jobs:
               stopped_at=$(git log -1 --format='%h %s' REBASE_HEAD 2>/dev/null || true)
               conflicts=$(git diff --name-only --diff-filter=U | paste -sd ' ' -)
               git rebase --abort
-              # A bot-only branch can be regenerated from main by re-auditing the
-              # releases its commits covered. Human commits must be kept.
+              # A bot-only branch can be regenerated from main, which re-audits
+              # everything since main's recorded release. Human commits must be kept.
               if git log --no-merges --format=%ae "origin/main..origin/$UPDATE_BRANCH" \
                 | grep -qvxF '260533166+kernel-internal[bot]@users.noreply.github.com'; then
                 echo "::error::$UPDATE_BRANCH conflicts with main at $stopped_at ($conflicts) and has human commits, so it cannot be regenerated. Rebase it onto main by hand, keeping these commits, then rerun this workflow:"
@@ -115,14 +115,7 @@ jobs:
                 exit 1
               fi
               echo "::warning::$UPDATE_BRANCH conflicts with main at $stopped_at ($conflicts); regenerating it from main."
-              # Main may never have recorded these releases, so audit again from
-              # the release before the oldest one the dropped commits covered.
-              dropped=$(git log --format=%s "origin/main..origin/$UPDATE_BRANCH" \
-                | sed -nE 's/^Docs: Update for Node SDK ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' \
-                | sort -V | head -1)
               git switch -C "$UPDATE_BRANCH" origin/main
-              regenerated=true
-              echo "regenerated=true" >> "$GITHUB_OUTPUT"
             else
               echo "rebased=true" >> "$GITHUB_OUTPUT"
             fi
@@ -134,32 +127,35 @@ jobs:
           echo "agent_base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "agent_base_tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
-          # Bot commits record each audited release, so a run older than one
-          # already on the branch or main is stale.
-          covered=$(git log --format=%s HEAD \
-            | sed -nE 's/^Docs: Update for Node SDK ([0-9]+\.[0-9]+\.[0-9]+)( \(#[0-9]+\))?$/\1/p' \
-            | sort -V | tail -1)
-          if [[ -n "$covered" ]] &&
-            [[ "$(printf '%s\n' "$covered" "$SDK_VERSION" | sort -V | tail -1)" == "$covered" ]]; then
-            echo "Docs already cover SDK $covered; skipping stale run."
+          # Every published run records its release in VERSION_RECORD, which lands
+          # on main with the PR. The head the agent builds on holds the last
+          # release its docs were audited for: the update branch, or main for a
+          # new or regenerated branch. A run whose release is not past it is stale.
+          recorded=""
+          if [[ -f "$VERSION_RECORD" ]]; then
+            recorded=$(<"$VERSION_RECORD")
+            if [[ ! "$recorded" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::$VERSION_RECORD must hold one release version, such as 0.150.0."
+              exit 1
+            fi
+          fi
+          if [[ -n "$recorded" && -z "$SINCE_VERSION" ]] &&
+            [[ "$(printf '%s\n' "$recorded" "$SDK_VERSION" | sort -V | tail -1)" == "$recorded" ]]; then
+            echo "Docs already cover SDK $recorded; skipping stale run."
             exit 0
           fi
 
-          # Each run audits one release; earlier releases were audited by
-          # earlier runs, whether or not they changed anything.
-          old_version=$SINCE_VERSION
-          if [[ -z "$old_version" && -n "${dropped:-}" ]]; then
-            old_version=$(git -C ../sdk tag --merged "v$dropped^" --list 'v*' \
-              | sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | sort -V | tail -1)
-          fi
-          if [[ -z "$old_version" && "${regenerated:-}" == true ]]; then
-            old_version=$covered
-          fi
+          # Audit every release since the recorded one, so a release whose run
+          # failed is covered by the next run.
+          old_version=${SINCE_VERSION:-$recorded}
           if [[ -z "$old_version" ]]; then
-            old_version=$(git -C ../sdk tag --merged "$SDK_SHA^" --list 'v*' \
-              | sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | sort -V | tail -1)
+            echo "::error::$VERSION_RECORD is missing. Dispatch this workflow with since_version set to the last release the docs cover; that run records it."
+            exit 1
           fi
-          git -C ../sdk rev-parse --verify --quiet "refs/tags/v$old_version" >/dev/null
+          if ! git -C ../sdk rev-parse --verify --quiet "refs/tags/v$old_version" >/dev/null; then
+            echo "::error::No SDK release v$old_version to audit from."
+            exit 1
+          fi
           git -C ../sdk diff "refs/tags/v$old_version" "$SDK_SHA" \
             -- CHANGELOG.md api.md src/client.ts src/lib src/resources > "$RUNNER_TEMP/sdk-diff.patch"
           old_date=$(TZ=UTC git -C ../sdk log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "refs/tags/v$old_version")
@@ -278,7 +274,6 @@ jobs:
       main_sha: ${{ needs.context.outputs.main_sha }}
       update_sha: ${{ needs.context.outputs.update_sha }}
       rebased: ${{ needs.context.outputs.rebased }}
-      regenerated: ${{ needs.context.outputs.regenerated }}
       agent_base_tree: ${{ needs.context.outputs.agent_base_tree }}
     env:
       SDK_VERSION: ${{ needs.sdk-version.outputs.version }}
@@ -445,8 +440,9 @@ jobs:
           mint broken-links
           git diff --cached --check
 
+      # Uploaded without changes too: publish still records the release and
+      # needs the report.
       - name: Upload validated changes
-        if: steps.snapshot.outputs.changed == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-docs-update
@@ -456,11 +452,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # A regenerated branch is published even without changes, so the stale branch
-  # that conflicted with main does not stay open for people to build on.
+  # Runs without docs changes too, so the audited release is recorded and the
+  # next run starts after it.
   publish:
     needs: [sdk-version, generate]
-    if: needs.generate.outputs.changed == 'true' || needs.generate.outputs.regenerated == 'true'
+    if: needs.generate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -471,6 +467,7 @@ jobs:
       CHANGED: ${{ needs.generate.outputs.changed }}
       AGENT_BASE_TREE: ${{ needs.generate.outputs.agent_base_tree }}
       UPDATE_BRANCH: sdk-docs-update
+      VERSION_RECORD: .docs/audited-node-sdk-version
     steps:
       - name: Checkout updater scripts
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -478,7 +475,6 @@ jobs:
           persist-credentials: false
 
       - name: Download validated changes
-        if: env.CHANGED == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sdk-docs-update
@@ -507,21 +503,24 @@ jobs:
             echo "::error::The rebuilt update branch differs from the one the changes were validated on."
             exit 1
           fi
-          if [[ "$CHANGED" != true ]]; then
-            exit 0
+          if [[ "$CHANGED" == true ]]; then
+            git apply --index "$RUNNER_TEMP/sdk-docs-update/changes.patch"
+            git diff --cached --name-only --no-renames -z \
+              | bash ../.github/scripts/docs-update-disallowed-paths.sh > "$RUNNER_TEMP/disallowed-paths"
+            if [[ -s "$RUNNER_TEMP/disallowed-paths" ]]; then
+              echo "::error::Validated changes include paths outside the docs updater allowlist:"
+              tr '\0' '\n' < "$RUNNER_TEMP/disallowed-paths"
+              exit 1
+            fi
+            if git diff --cached --raw --no-renames | awk '$2 !~ /^(100644|100755|000000)$/ { found = 1 } END { exit !found }'; then
+              echo "::error::Validated changes may only contain regular files."
+              exit 1
+            fi
           fi
-          git apply --index "$RUNNER_TEMP/sdk-docs-update/changes.patch"
-          git diff --cached --name-only --no-renames -z \
-            | bash ../.github/scripts/docs-update-disallowed-paths.sh > "$RUNNER_TEMP/disallowed-paths"
-          if [[ -s "$RUNNER_TEMP/disallowed-paths" ]]; then
-            echo "::error::Validated changes include paths outside the docs updater allowlist:"
-            tr '\0' '\n' < "$RUNNER_TEMP/disallowed-paths"
-            exit 1
-          fi
-          if git diff --cached --raw --no-renames | awk '$2 !~ /^(100644|100755|000000)$/ { found = 1 } END { exit !found }'; then
-            echo "::error::Validated changes may only contain regular files."
-            exit 1
-          fi
+          # Written after the allowlist check, which keeps the agent from editing it.
+          mkdir -p "$(dirname "$VERSION_RECORD")"
+          printf '%s\n' "$SDK_VERSION" > "$VERSION_RECORD"
+          git add "$VERSION_RECORD"
           git commit -q -m "Docs: Update for Node SDK $SDK_VERSION"
 
       - name: Generate docs repository token
@@ -540,22 +539,11 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          gh auth setup-git
-          # Only a regenerated branch gets here without changes. Deleting the
-          # stale branch closes its PR.
-          if [[ "$CHANGED" != true ]]; then
-            pr=$(gh pr list --repo kernel/docs --head "$UPDATE_BRANCH" --base main \
-              --state open --json number --jq '.[0].number // empty')
-            git push --force-with-lease="$UPDATE_BRANCH:$UPDATE_SHA" origin --delete "$UPDATE_BRANCH"
-            if [[ -n "$pr" ]]; then
-              gh pr comment "$pr" --repo kernel/docs --body "This branch conflicted with \`main\` and was regenerated for Node SDK $SDK_VERSION. Re-auditing its releases against \`main\` found nothing left to document, so the branch was deleted."
-            fi
-            exit 0
-          fi
           if git diff --quiet origin/main HEAD; then
             echo "Docs are already up to date."
             exit 0
           fi
+          gh auth setup-git
           git push --force-with-lease="$UPDATE_BRANCH:$UPDATE_SHA" origin "$UPDATE_BRANCH"
 
           body="$RUNNER_TEMP/docs-update-pr.md"
