@@ -485,3 +485,214 @@ test('publishing runs in a separate job that never executes repository code', ()
     assert.doesNotMatch(entry, /continue-on-error: true|always\(\)/);
   }
 });
+
+test('update-docs.yml: each run audits every release since the recorded one', () => {
+  const docs = load('update-docs.yml');
+  const prepareScript = runScript(docs.step('context', 'Prepare update branch and SDK diff'));
+  const applyScript = runScript(docs.step('publish', 'Apply validated changes'));
+  const record = '.docs/audited-node-sdk-version';
+  const bot = '260533166+kernel-internal[bot]@users.noreply.github.com';
+  const dir = mkdtempSync(join(tmpdir(), 'docs-record-'));
+  try {
+    const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    const commit = (cwd, files, message, email = 't@example.com') => {
+      for (const [file, content] of Object.entries(files)) {
+        mkdirSync(join(cwd, file, '..'), { recursive: true });
+        writeFileSync(join(cwd, file), content);
+        git(cwd, 'add', file);
+      }
+      git(cwd, '-c', 'user.name=t', '-c', `user.email=${email}`, 'commit', '-qm', message);
+    };
+
+    const sdk = join(dir, 'sdk');
+    mkdirSync(sdk);
+    git(sdk, 'init', '-q', '-b', 'main');
+    for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+      commit(sdk, { 'api.md': `api ${version}\n` }, `release ${version}`);
+      git(sdk, 'tag', `v${version}`);
+    }
+    // Publish reads the allowlist script from the updater checkout next to the docs checkout.
+    mkdirSync(join(dir, '.github/scripts'), { recursive: true });
+    writeFileSync(
+      join(dir, '.github/scripts/docs-update-disallowed-paths.sh'),
+      readFileSync(new URL('../scripts/docs-update-disallowed-paths.sh', import.meta.url)),
+    );
+
+    const newOrigin = (name, files) => {
+      const seed = join(dir, `${name}-seed`);
+      mkdirSync(seed);
+      git(seed, 'init', '-q', '-b', 'main');
+      commit(seed, files, 'base');
+      git(dir, 'clone', '-q', '--bare', seed, `${name}.git`);
+      return seed;
+    };
+    const clone = (name) => {
+      const docsDir = join(dir, 'docs');
+      rmSync(docsDir, { recursive: true, force: true });
+      git(dir, 'clone', '-q', join(dir, `${name}.git`), 'docs');
+      return docsDir;
+    };
+    const run = (script, cwd, env) => {
+      const temp = join(dir, 'temp');
+      const output = join(temp, 'output');
+      writeFileSync(output, '');
+      const result = spawnSync('bash', ['-e', '-c', script], {
+        cwd,
+        encoding: 'utf8',
+        env: { ...process.env, RUNNER_TEMP: temp, GITHUB_OUTPUT: output, VERSION_RECORD: record, ...env },
+      });
+      const outputs = Object.fromEntries(
+        readFileSync(output, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => line.split(/=(.*)/s).slice(0, 2)),
+      );
+      return { ...result, outputs };
+    };
+    const prepare = (name, version, { since = '', setup } = {}) => {
+      const docsDir = clone(name);
+      setup?.(docsDir);
+      const temp = join(dir, 'temp');
+      rmSync(temp, { recursive: true, force: true });
+      mkdirSync(temp);
+      const result = run(prepareScript, docsDir, {
+        SDK_VERSION: version,
+        SDK_SHA: git(sdk, 'rev-parse', `v${version}`),
+        SINCE_VERSION: since,
+        UPDATE_BRANCH: 'sdk-docs-update',
+      });
+      const patch = join(temp, 'sdk-diff.patch');
+      const from = existsSync(patch) && readFileSync(patch, 'utf8').match(/^-api (\S+)$/m)?.[1];
+      return { ...result, from };
+    };
+    // What publish does after a successful generate, followed by its push.
+    const publish = (name, version, prepared, patch = '') => {
+      const docsDir = clone(name);
+      mkdirSync(join(dir, 'temp/sdk-docs-update'), { recursive: true });
+      writeFileSync(join(dir, 'temp/sdk-docs-update/changes.patch'), patch);
+      const result = run(applyScript, docsDir, {
+        SDK_VERSION: version,
+        MAIN_SHA: prepared.outputs.main_sha,
+        UPDATE_SHA: prepared.outputs.update_sha ?? '',
+        REBASED: prepared.outputs.rebased ?? '',
+        AGENT_BASE_TREE: prepared.outputs.agent_base_tree,
+        CHANGED: patch ? 'true' : '',
+        UPDATE_BRANCH: 'sdk-docs-update',
+      });
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      // Publish pushes and edits the PR only after a commit.
+      if (result.outputs.committed === 'true') git(docsDir, 'push', '-qf', 'origin', 'sdk-docs-update');
+      return docsDir;
+    };
+    const recordedOn = (docsDir) => readFileSync(join(docsDir, record), 'utf8');
+
+    newOrigin('docs', { 'a.mdx': 'base\n', [record]: '0.1.0\n' });
+
+    // The 0.2.0 run fails before publishing, so the 0.3.0 run audits 0.2.0 too.
+    assert.equal(prepare('docs', '0.2.0').from, '0.1.0');
+    const afterFailure = prepare('docs', '0.3.0');
+    assert.equal(afterFailure.status, 0, afterFailure.stdout + afterFailure.stderr);
+    assert.equal(afterFailure.outputs.update, 'true');
+    assert.equal(afterFailure.from, '0.1.0');
+
+    // A run that changes no docs still records its release, so the next run starts after it.
+    assert.equal(recordedOn(publish('docs', '0.3.0', afterFailure)), '0.3.0\n');
+    const next = prepare('docs', '0.4.0');
+    assert.equal(next.outputs.rebased, 'true');
+    assert.equal(next.from, '0.3.0');
+
+    // Runs for releases already recorded are stale; since_version still overrides the baseline.
+    const stale = prepare('docs', '0.3.0');
+    assert.equal(stale.status, 0);
+    assert.match(stale.stdout, /Docs already cover SDK 0\.3\.0; skipping stale run\./);
+    assert.equal(stale.outputs.update, undefined);
+    assert.equal(prepare('docs', '0.3.0', { since: '0.1.0' }).from, '0.1.0');
+    assert.equal(prepare('docs', '0.4.0', { since: '0.2.0' }).from, '0.2.0');
+
+    // A re-audit of a recorded release that changes nothing publishes nothing new.
+    const reaudit = prepare('docs', '0.3.0', { since: '0.1.0' });
+    const head = git(clone('docs'), 'rev-parse', 'origin/sdk-docs-update');
+    const unchanged = publish('docs', '0.3.0', reaudit);
+    assert.equal(git(unchanged, 'rev-parse', 'HEAD'), head);
+    assert.equal(recordedOn(unchanged), '0.3.0\n');
+    // Nor does a re-audit for an older release move the record back.
+    assert.equal(
+      recordedOn(publish('docs', '0.2.0', prepare('docs', '0.2.0', { since: '0.1.0' }))),
+      '0.3.0\n',
+    );
+
+    // A changed run publishes the docs change and the record together.
+    const patch = 'diff --git a/b.mdx b/b.mdx\n--- a/b.mdx\n+++ b/b.mdx\n@@ -1 +1 @@\n-old\n+new\n';
+    const seeded = clone('docs');
+    commit(seeded, { 'b.mdx': 'old\n' }, 'add b');
+    git(seeded, 'push', '-q', 'origin', 'main');
+    const changedRun = prepare('docs', '0.4.0');
+    const published = publish('docs', '0.4.0', changedRun, patch);
+    assert.equal(readFileSync(join(published, 'b.mdx'), 'utf8'), 'new\n');
+    assert.equal(recordedOn(published), '0.4.0\n');
+    assert.equal(git(published, 'log', '-1', '--format=%s'), 'Docs: Update for Node SDK 0.4.0');
+
+    // A regenerated branch falls back to main's record and re-audits what it dropped.
+    const moved = clone('docs');
+    commit(moved, { 'b.mdx': 'conflict\n' }, 'main moved');
+    git(moved, 'push', '-q', 'origin', 'main');
+    const regenerated = prepare('docs', '0.4.0', { since: '' });
+    assert.match(
+      regenerated.stdout,
+      /conflicts with main at \w+ Docs: Update for Node SDK 0\.4\.0 \(b\.mdx\)/,
+    );
+    assert.equal(regenerated.outputs.rebased, undefined);
+    assert.equal(regenerated.from, '0.1.0');
+
+    // A human commit stops regeneration and names the commit to keep.
+    const human = prepare('docs', '0.4.0', {
+      setup: (docsDir) => {
+        git(docsDir, 'switch', '-q', 'sdk-docs-update');
+        commit(docsDir, { 'c.mdx': 'human\n' }, 'Human edit');
+        git(docsDir, 'push', '-q', 'origin', 'sdk-docs-update');
+        git(docsDir, 'switch', '-q', 'main');
+        git(docsDir, 'branch', '-q', '-D', 'sdk-docs-update');
+      },
+    });
+    assert.notEqual(human.status, 0);
+    assert.match(human.stdout, /has human commits, so it cannot be regenerated/);
+    assert.match(human.stdout, /^\w+ t@example\.com Human edit$/m);
+    assert.ok(!human.stdout.includes(` ${bot} `));
+
+    // Without a record, a run fails until since_version seeds it.
+    newOrigin('unseeded', { 'a.mdx': 'base\n' });
+    const missing = prepare('unseeded', '0.3.0');
+    assert.notEqual(missing.status, 0);
+    assert.match(
+      missing.stdout,
+      /audited-node-sdk-version is missing\. Dispatch this workflow with since_version/,
+    );
+    const seed = prepare('unseeded', '0.3.0', { since: '0.1.0' });
+    assert.equal(seed.status, 0, seed.stdout + seed.stderr);
+    assert.equal(seed.from, '0.1.0');
+    assert.equal(recordedOn(publish('unseeded', '0.3.0', seed)), '0.3.0\n');
+    assert.equal(prepare('unseeded', '0.4.0').from, '0.3.0');
+
+    assert.match(prepare('unseeded', '0.4.0', { since: '9.9.9' }).stdout, /No SDK release v9\.9\.9/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('update-docs.yml: publish runs after every successful generate', () => {
+  const docs = load('update-docs.yml');
+  const pr = docs.step('publish', 'Open or update docs PR');
+  assert.match(pr, /COMMITTED: \$\{\{ steps\.apply\.outputs\.committed \}\}\n/);
+  assert.ok(pr.indexOf('if [[ "$COMMITTED" != true ]]') < pr.indexOf('git push'));
+  assert.match(docs.step('publish', 'Apply validated changes'), /\n        id: apply\n/);
+  assert.match(docs.jobText.publish, /\n    if: needs\.generate\.result == 'success'\n/);
+  assert.doesNotMatch(docs.step('generate', 'Upload validated changes'), /\n        if: /);
+  assert.doesNotMatch(docs.step('publish', 'Download validated changes'), /\n        if: /);
+  // The agent's changes cannot touch the record: it is a hidden path outside the allowlist.
+  const disallowed = spawnSync(
+    'bash',
+    [new URL('../scripts/docs-update-disallowed-paths.sh', import.meta.url).pathname],
+    { input: '.docs/audited-node-sdk-version\0', encoding: 'utf8' },
+  ).stdout;
+  assert.equal(disallowed, '.docs/audited-node-sdk-version\0');
+});

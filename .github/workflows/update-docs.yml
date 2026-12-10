@@ -67,6 +67,7 @@ jobs:
       SDK_SHA: ${{ needs.sdk-version.outputs.sha }}
       SINCE_VERSION: ${{ inputs.since_version }}
       UPDATE_BRANCH: sdk-docs-update
+      VERSION_RECORD: .docs/audited-node-sdk-version
     steps:
       - name: Checkout updater instructions
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -101,17 +102,20 @@ jobs:
             echo "update_sha=$(git rev-parse "origin/$UPDATE_BRANCH")" >> "$GITHUB_OUTPUT"
             git switch --track "origin/$UPDATE_BRANCH"
             if ! git rebase origin/main; then
+              stopped_at=$(git log -1 --format='%h %s' REBASE_HEAD 2>/dev/null || true)
+              conflicts=$(git diff --name-only --diff-filter=U | paste -sd ' ' -)
               git rebase --abort
-              # A bot-only branch can be regenerated from main by re-auditing every
-              # release since main's last docs update. Human commits must be kept.
+              # A bot-only branch can be regenerated from main, which re-audits
+              # everything since main's recorded release. Human commits must be kept.
               if git log --no-merges --format=%ae "origin/main..origin/$UPDATE_BRANCH" \
                 | grep -qvxF '260533166+kernel-internal[bot]@users.noreply.github.com'; then
-                echo "::error::$UPDATE_BRANCH has human commits that conflict with main. Resolve the conflicts on that branch, then rerun this workflow."
+                echo "::error::$UPDATE_BRANCH conflicts with main at $stopped_at ($conflicts) and has human commits, so it cannot be regenerated. Rebase it onto main by hand, keeping these commits, then rerun this workflow:"
+                git log --no-merges --format='%h %ae %s' "origin/main..origin/$UPDATE_BRANCH" \
+                  | grep -vF ' 260533166+kernel-internal[bot]@users.noreply.github.com '
                 exit 1
               fi
-              echo "::warning::$UPDATE_BRANCH conflicts with main; regenerating it from main."
+              echo "::warning::$UPDATE_BRANCH conflicts with main at $stopped_at ($conflicts); regenerating it from main."
               git switch -C "$UPDATE_BRANCH" origin/main
-              regenerated=true
             else
               echo "rebased=true" >> "$GITHUB_OUTPUT"
             fi
@@ -123,28 +127,35 @@ jobs:
           echo "agent_base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "agent_base_tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
-          # Bot commits record each audited release, so a run older than one
-          # already on the branch or main is stale.
-          covered=$(git log --format=%s HEAD \
-            | sed -nE 's/^Docs: Update for Node SDK ([0-9]+\.[0-9]+\.[0-9]+)( \(#[0-9]+\))?$/\1/p' \
-            | sort -V | tail -1)
-          if [[ -n "$covered" ]] &&
-            [[ "$(printf '%s\n' "$covered" "$SDK_VERSION" | sort -V | tail -1)" == "$covered" ]]; then
-            echo "Docs already cover SDK $covered; skipping stale run."
+          # Every published run records its release in VERSION_RECORD, which lands
+          # on main with the PR. The head the agent builds on holds the last
+          # release its docs were audited for: the update branch, or main for a
+          # new or regenerated branch. A run whose release is not past it is stale.
+          recorded=""
+          if [[ -f "$VERSION_RECORD" ]]; then
+            recorded=$(<"$VERSION_RECORD")
+            if [[ ! "$recorded" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::$VERSION_RECORD must hold one release version, such as 0.150.0."
+              exit 1
+            fi
+          fi
+          if [[ -n "$recorded" && -z "$SINCE_VERSION" ]] &&
+            [[ "$(printf '%s\n' "$recorded" "$SDK_VERSION" | sort -V | tail -1)" == "$recorded" ]]; then
+            echo "Docs already cover SDK $recorded; skipping stale run."
             exit 0
           fi
 
-          # Each run audits one release; earlier releases were audited by
-          # earlier runs, whether or not they changed anything.
-          old_version=$SINCE_VERSION
-          if [[ -z "$old_version" && "${regenerated:-}" == true ]]; then
-            old_version=$covered
-          fi
+          # Audit every release since the recorded one, so a release whose run
+          # failed is covered by the next run.
+          old_version=${SINCE_VERSION:-$recorded}
           if [[ -z "$old_version" ]]; then
-            old_version=$(git -C ../sdk tag --merged "$SDK_SHA^" --list 'v*' \
-              | sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | sort -V | tail -1)
+            echo "::error::$VERSION_RECORD is missing. Dispatch this workflow with since_version set to the last release the docs cover; that run records it."
+            exit 1
           fi
-          git -C ../sdk rev-parse --verify --quiet "refs/tags/v$old_version" >/dev/null
+          if ! git -C ../sdk rev-parse --verify --quiet "refs/tags/v$old_version" >/dev/null; then
+            echo "::error::No SDK release v$old_version to audit from."
+            exit 1
+          fi
           git -C ../sdk diff "refs/tags/v$old_version" "$SDK_SHA" \
             -- CHANGELOG.md api.md src/client.ts src/lib src/resources > "$RUNNER_TEMP/sdk-diff.patch"
           old_date=$(TZ=UTC git -C ../sdk log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "refs/tags/v$old_version")
@@ -429,8 +440,9 @@ jobs:
           mint broken-links
           git diff --cached --check
 
+      # Uploaded without changes too: publish still records the release and
+      # needs the report.
       - name: Upload validated changes
-        if: steps.snapshot.outputs.changed == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdk-docs-update
@@ -440,9 +452,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Runs without docs changes too, so the audited release is recorded and the
+  # next run starts after it.
   publish:
     needs: [sdk-version, generate]
-    if: needs.generate.outputs.changed == 'true'
+    if: needs.generate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -450,8 +464,10 @@ jobs:
       MAIN_SHA: ${{ needs.generate.outputs.main_sha }}
       UPDATE_SHA: ${{ needs.generate.outputs.update_sha }}
       REBASED: ${{ needs.generate.outputs.rebased }}
+      CHANGED: ${{ needs.generate.outputs.changed }}
       AGENT_BASE_TREE: ${{ needs.generate.outputs.agent_base_tree }}
       UPDATE_BRANCH: sdk-docs-update
+      VERSION_RECORD: .docs/audited-node-sdk-version
     steps:
       - name: Checkout updater scripts
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -473,6 +489,7 @@ jobs:
           persist-credentials: false
 
       - name: Apply validated changes
+        id: apply
         working-directory: docs
         run: |
           git config user.name 'kernel-internal[bot]'
@@ -487,19 +504,33 @@ jobs:
             echo "::error::The rebuilt update branch differs from the one the changes were validated on."
             exit 1
           fi
-          git apply --index "$RUNNER_TEMP/sdk-docs-update/changes.patch"
-          git diff --cached --name-only --no-renames -z \
-            | bash ../.github/scripts/docs-update-disallowed-paths.sh > "$RUNNER_TEMP/disallowed-paths"
-          if [[ -s "$RUNNER_TEMP/disallowed-paths" ]]; then
-            echo "::error::Validated changes include paths outside the docs updater allowlist:"
-            tr '\0' '\n' < "$RUNNER_TEMP/disallowed-paths"
-            exit 1
+          if [[ "$CHANGED" == true ]]; then
+            git apply --index "$RUNNER_TEMP/sdk-docs-update/changes.patch"
+            git diff --cached --name-only --no-renames -z \
+              | bash ../.github/scripts/docs-update-disallowed-paths.sh > "$RUNNER_TEMP/disallowed-paths"
+            if [[ -s "$RUNNER_TEMP/disallowed-paths" ]]; then
+              echo "::error::Validated changes include paths outside the docs updater allowlist:"
+              tr '\0' '\n' < "$RUNNER_TEMP/disallowed-paths"
+              exit 1
+            fi
+            if git diff --cached --raw --no-renames | awk '$2 !~ /^(100644|100755|000000)$/ { found = 1 } END { exit !found }'; then
+              echo "::error::Validated changes may only contain regular files."
+              exit 1
+            fi
           fi
-          if git diff --cached --raw --no-renames | awk '$2 !~ /^(100644|100755|000000)$/ { found = 1 } END { exit !found }'; then
-            echo "::error::Validated changes may only contain regular files."
-            exit 1
+          # Written after the allowlist check, which keeps the agent from editing it.
+          # A since_version re-audit can run for a release already recorded, so the
+          # record only moves forward and a run with nothing to add commits nothing.
+          recorded=$(cat "$VERSION_RECORD" 2>/dev/null || true)
+          if [[ "$(printf '%s\n' "$recorded" "$SDK_VERSION" | sort -V | tail -1)" == "$SDK_VERSION" ]]; then
+            mkdir -p "$(dirname "$VERSION_RECORD")"
+            printf '%s\n' "$SDK_VERSION" > "$VERSION_RECORD"
+            git add "$VERSION_RECORD"
           fi
-          git commit -q -m "Docs: Update for Node SDK $SDK_VERSION"
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Docs: Update for Node SDK $SDK_VERSION"
+            echo "committed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Generate docs repository token
         id: app-token
@@ -516,7 +547,13 @@ jobs:
         working-directory: docs
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          COMMITTED: ${{ steps.apply.outputs.committed }}
         run: |
+          # A re-audit that added nothing leaves the branch and its PR as they are.
+          if [[ "$COMMITTED" != true ]]; then
+            echo "Nothing new to publish for SDK $SDK_VERSION."
+            exit 0
+          fi
           if git diff --quiet origin/main HEAD; then
             echo "Docs are already up to date."
             exit 0
