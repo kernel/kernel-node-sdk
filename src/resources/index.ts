@@ -44,6 +44,7 @@ export {
   type BrowserAllowlistState,
   type BrowserBandwidth,
   type BrowserCaptchaSolver,
+  type BrowserChallengeHandling,
   type BrowserCost,
   type BrowserFingerprint,
   type BrowserLocation,

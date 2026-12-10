@@ -450,11 +450,22 @@ export interface BrowserBandwidth {
 }
 
 /**
- * Automatic CAPTCHA solving configuration.
+ * Automatic CAPTCHA solving configuration. Deprecated alias of
+ * BrowserChallengeHandling.
  */
 export interface BrowserCaptchaSolver {
   /**
    * Whether the browser automatically solves CAPTCHAs.
+   */
+  enabled: boolean;
+}
+
+/**
+ * Automatic challenge handling configuration, including CAPTCHA solving.
+ */
+export interface BrowserChallengeHandling {
+  /**
+   * Whether the browser automatically handles challenges such as CAPTCHAs.
    */
   enabled: boolean;
 }
@@ -760,10 +771,11 @@ export interface BrowserProxy {
   id?: string;
 
   /**
-   * Proxy egress mode. direct forces no proxy. default uses Kernel's default stealth
-   * proxy for browsers with CAPTCHA solving enabled, including stealth browsers, or
-   * direct egress otherwise. default is primarily useful on browser update to
-   * restore the browser default after selected-proxy egress.
+   * Proxy egress mode. direct forces no proxy. auto uses Kernel's default stealth
+   * proxy for browsers with challenge handling enabled, including stealth browsers,
+   * or direct egress otherwise. auto is primarily useful on browser update to
+   * restore the browser default after selected-proxy egress. default is a deprecated
+   * alias of auto: it is still accepted in requests, and responses report auto.
    */
   mode?: BrowserProxyMode;
 
@@ -775,16 +787,16 @@ export interface BrowserProxy {
 
 /**
  * Browser proxy configuration. Provide exactly one of mode, id, or name; an empty
- * object is invalid. Set mode to direct for no proxy. Set mode to default to use
- * Kernel's default stealth proxy for browsers with CAPTCHA solving enabled,
+ * object is invalid. Set mode to direct for no proxy. Set mode to auto to use
+ * Kernel's default stealth proxy for browsers with challenge handling enabled,
  * including stealth browsers, or direct egress otherwise. Select id or name to use
  * that proxy. The selected proxy must be in the same project as the browser. Names
  * must match exactly one active proxy; use id for stable references. Proxy
- * configuration changes only egress and does not change CAPTCHA solver behavior. A
- * browser using mode=direct keeps the CAPTCHA solver if it was enabled. When proxy
- * is omitted on browser creation, stealth browsers use Kernel's default stealth
- * proxy and other browsers use direct egress. When omitted on update, the current
- * configuration is unchanged.
+ * configuration changes only egress and does not change challenge handling
+ * behavior. A browser using mode=direct keeps challenge handling if it was
+ * enabled. When proxy is omitted on browser creation, stealth browsers use
+ * Kernel's default stealth proxy and other browsers use direct egress. When
+ * omitted on update, the current configuration is unchanged.
  */
 export interface BrowserProxyConfig {
   /**
@@ -793,10 +805,11 @@ export interface BrowserProxyConfig {
   id?: string;
 
   /**
-   * Proxy egress mode. direct forces no proxy. default uses Kernel's default stealth
-   * proxy for browsers with CAPTCHA solving enabled, including stealth browsers, or
-   * direct egress otherwise. default is primarily useful on browser update to
-   * restore the browser default after selected-proxy egress.
+   * Proxy egress mode. direct forces no proxy. auto uses Kernel's default stealth
+   * proxy for browsers with challenge handling enabled, including stealth browsers,
+   * or direct egress otherwise. auto is primarily useful on browser update to
+   * restore the browser default after selected-proxy egress. default is a deprecated
+   * alias of auto: it is still accepted in requests, and responses report auto.
    */
   mode?: BrowserProxyMode;
 
@@ -807,12 +820,13 @@ export interface BrowserProxyConfig {
 }
 
 /**
- * Proxy egress mode. direct forces no proxy. default uses Kernel's default stealth
- * proxy for browsers with CAPTCHA solving enabled, including stealth browsers, or
- * direct egress otherwise. default is primarily useful on browser update to
- * restore the browser default after selected-proxy egress.
+ * Proxy egress mode. direct forces no proxy. auto uses Kernel's default stealth
+ * proxy for browsers with challenge handling enabled, including stealth browsers,
+ * or direct egress otherwise. auto is primarily useful on browser update to
+ * restore the browser default after selected-proxy egress. default is a deprecated
+ * alias of auto: it is still accepted in requests, and responses report auto.
  */
-export type BrowserProxyMode = 'direct' | 'default';
+export type BrowserProxyMode = 'direct' | 'auto' | 'default';
 
 /**
  * Ordered discriminated union of Browser REPL output items.
@@ -992,7 +1006,8 @@ export interface VaultReference {
 
 export interface BrowserCreateResponse {
   /**
-   * Automatic CAPTCHA solving configuration.
+   * @deprecated Deprecated alias of challenge_handling. Always reports the same
+   * value.
    */
   captcha_solver: BrowserCaptchaSolver;
 
@@ -1027,10 +1042,10 @@ export interface BrowserCreateResponse {
   session_id: string;
 
   /**
-   * @deprecated Whether the browser session has CAPTCHA solving enabled, in which
-   * case proxy.mode=default uses Kernel's default stealth proxy. A browser created
-   * with only captcha_solver reports true with proxy.mode=direct. Deprecated in
-   * favor of captcha_solver and proxy.
+   * @deprecated Whether the browser session has challenge handling enabled, in which
+   * case proxy.mode=auto uses Kernel's default stealth proxy. A browser created with
+   * only challenge_handling reports true with proxy.mode=direct. Deprecated in favor
+   * of challenge_handling and proxy.
    */
   stealth: boolean;
 
@@ -1054,6 +1069,11 @@ export interface BrowserCreateResponse {
    * browsers.
    */
   browser_live_view_url?: string;
+
+  /**
+   * Automatic challenge handling configuration, including CAPTCHA solving.
+   */
+  challenge_handling?: BrowserChallengeHandling;
 
   /**
    * Custom Chrome enterprise policy overrides that were applied to this browser
@@ -1247,7 +1267,8 @@ export namespace BrowserCreateResponse {
 
 export interface BrowserRetrieveResponse {
   /**
-   * Automatic CAPTCHA solving configuration.
+   * @deprecated Deprecated alias of challenge_handling. Always reports the same
+   * value.
    */
   captcha_solver: BrowserCaptchaSolver;
 
@@ -1282,10 +1303,10 @@ export interface BrowserRetrieveResponse {
   session_id: string;
 
   /**
-   * @deprecated Whether the browser session has CAPTCHA solving enabled, in which
-   * case proxy.mode=default uses Kernel's default stealth proxy. A browser created
-   * with only captcha_solver reports true with proxy.mode=direct. Deprecated in
-   * favor of captcha_solver and proxy.
+   * @deprecated Whether the browser session has challenge handling enabled, in which
+   * case proxy.mode=auto uses Kernel's default stealth proxy. A browser created with
+   * only challenge_handling reports true with proxy.mode=direct. Deprecated in favor
+   * of challenge_handling and proxy.
    */
   stealth: boolean;
 
@@ -1309,6 +1330,11 @@ export interface BrowserRetrieveResponse {
    * browsers.
    */
   browser_live_view_url?: string;
+
+  /**
+   * Automatic challenge handling configuration, including CAPTCHA solving.
+   */
+  challenge_handling?: BrowserChallengeHandling;
 
   /**
    * Custom Chrome enterprise policy overrides that were applied to this browser
@@ -1502,7 +1528,8 @@ export namespace BrowserRetrieveResponse {
 
 export interface BrowserUpdateResponse {
   /**
-   * Automatic CAPTCHA solving configuration.
+   * @deprecated Deprecated alias of challenge_handling. Always reports the same
+   * value.
    */
   captcha_solver: BrowserCaptchaSolver;
 
@@ -1537,10 +1564,10 @@ export interface BrowserUpdateResponse {
   session_id: string;
 
   /**
-   * @deprecated Whether the browser session has CAPTCHA solving enabled, in which
-   * case proxy.mode=default uses Kernel's default stealth proxy. A browser created
-   * with only captcha_solver reports true with proxy.mode=direct. Deprecated in
-   * favor of captcha_solver and proxy.
+   * @deprecated Whether the browser session has challenge handling enabled, in which
+   * case proxy.mode=auto uses Kernel's default stealth proxy. A browser created with
+   * only challenge_handling reports true with proxy.mode=direct. Deprecated in favor
+   * of challenge_handling and proxy.
    */
   stealth: boolean;
 
@@ -1564,6 +1591,11 @@ export interface BrowserUpdateResponse {
    * browsers.
    */
   browser_live_view_url?: string;
+
+  /**
+   * Automatic challenge handling configuration, including CAPTCHA solving.
+   */
+  challenge_handling?: BrowserChallengeHandling;
 
   /**
    * Custom Chrome enterprise policy overrides that were applied to this browser
@@ -1757,7 +1789,8 @@ export namespace BrowserUpdateResponse {
 
 export interface BrowserListResponse {
   /**
-   * Automatic CAPTCHA solving configuration.
+   * @deprecated Deprecated alias of challenge_handling. Always reports the same
+   * value.
    */
   captcha_solver: BrowserCaptchaSolver;
 
@@ -1792,10 +1825,10 @@ export interface BrowserListResponse {
   session_id: string;
 
   /**
-   * @deprecated Whether the browser session has CAPTCHA solving enabled, in which
-   * case proxy.mode=default uses Kernel's default stealth proxy. A browser created
-   * with only captcha_solver reports true with proxy.mode=direct. Deprecated in
-   * favor of captcha_solver and proxy.
+   * @deprecated Whether the browser session has challenge handling enabled, in which
+   * case proxy.mode=auto uses Kernel's default stealth proxy. A browser created with
+   * only challenge_handling reports true with proxy.mode=direct. Deprecated in favor
+   * of challenge_handling and proxy.
    */
   stealth: boolean;
 
@@ -1819,6 +1852,11 @@ export interface BrowserListResponse {
    * browsers.
    */
   browser_live_view_url?: string;
+
+  /**
+   * Automatic challenge handling configuration, including CAPTCHA solving.
+   */
+  challenge_handling?: BrowserChallengeHandling;
 
   /**
    * Custom Chrome enterprise policy overrides that were applied to this browser
@@ -2044,11 +2082,17 @@ export interface BrowserCreateParams {
   bandwidth?: BrowserBandwidth;
 
   /**
-   * Automatic CAPTCHA solving. Disabled by default. Enabling it does not select a
-   * proxy: when proxy is omitted, the browser uses direct egress unless
-   * stealth=true.
+   * Deprecated alias of challenge_handling. Cannot be combined with a different
+   * challenge_handling value.
    */
   captcha_solver?: BrowserCaptchaSolver;
+
+  /**
+   * Automatic challenge handling, including CAPTCHA solving. Disabled by default.
+   * Enabling it does not select a proxy: when proxy is omitted, the browser uses
+   * direct egress unless stealth=true.
+   */
+  challenge_handling?: BrowserChallengeHandling;
 
   /**
    * Custom Chrome enterprise policy overrides applied to this browser session. Keys
@@ -2066,7 +2110,7 @@ export interface BrowserCreateParams {
   /**
    * Closed beta: contact Kernel to enable fingerprint overrides for your
    * organization. Overrides browser attributes presented to websites for this
-   * session. Supports linux and macos and requires captcha_solver.enabled=true,
+   * session. Supports linux and macos and requires challenge_handling.enabled=true,
    * headless=false, gpu=false, and default memory. Omit to preserve the default
    * browser behavior.
    */
@@ -2143,12 +2187,12 @@ export interface BrowserCreateParams {
   profile?: Shared.BrowserProfile;
 
   /**
-   * Proxy configuration for the browser session. Cannot be combined with proxy_id.
-   * Omit to use direct egress, or Kernel's default stealth proxy when stealth=true.
-   * Set mode to direct to force direct egress. Set mode to default to use Kernel's
-   * default stealth proxy when captcha_solver.enabled=true, or direct egress
-   * otherwise. Select id or name to use that proxy. Proxy selection does not change
-   * CAPTCHA solver behavior.
+   * Proxy configuration for the browser session. Provide exactly one of mode, id, or
+   * name. Cannot be combined with proxy_id. Omit to use direct egress, or Kernel's
+   * default stealth proxy when stealth=true. Set mode to direct to force direct
+   * egress. Set mode to auto to use Kernel's default stealth proxy when
+   * challenge_handling.enabled=true, or direct egress otherwise. Select id or name
+   * to use that proxy. Proxy selection does not change challenge handling behavior.
    */
   proxy?: BrowserProxyConfig;
 
@@ -2188,10 +2232,11 @@ export interface BrowserCreateParams {
   start_url?: string;
 
   /**
-   * @deprecated If true, enables the CAPTCHA solver and, when proxy is omitted, uses
+   * @deprecated If true, enables challenge handling and, when proxy is omitted, uses
    * Kernel's default stealth proxy. Defaults to false. Equivalent to
-   * captcha_solver.enabled=true with proxy.mode=default. Cannot be combined with
-   * captcha_solver.enabled=false. Deprecated in favor of captcha_solver and proxy.
+   * challenge_handling.enabled=true with proxy.mode=auto. Cannot be combined with
+   * challenge_handling.enabled=false. Deprecated in favor of challenge_handling and
+   * proxy.
    */
   stealth?: boolean;
 
@@ -2382,12 +2427,18 @@ export interface BrowserUpdateParams {
   bandwidth?: BrowserBandwidth;
 
   /**
-   * Enable or disable the browser's CAPTCHA solver immediately, without restarting
-   * the browser or interrupting the current page. Omit to leave the solver
-   * unchanged. Only available for browsers created with the CAPTCHA solver, and for
-   * macOS browsers.
+   * @deprecated Deprecated alias of challenge_handling_enabled. Cannot be combined
+   * with a different challenge_handling_enabled value.
    */
   captcha_solver_enabled?: boolean;
+
+  /**
+   * Enable or disable the browser's challenge handling immediately, without
+   * restarting the browser or interrupting the current page. Omit to leave it
+   * unchanged. Only available for browsers created with challenge handling, and for
+   * macOS browsers.
+   */
+  challenge_handling_enabled?: boolean;
 
   /**
    * @deprecated If true, stealth browsers connect directly instead of using the
@@ -2425,11 +2476,12 @@ export interface BrowserUpdateParams {
   profile?: Shared.BrowserProfile;
 
   /**
-   * Proxy configuration to apply. Omit to leave the current configuration unchanged.
-   * Cannot be combined with proxy_id or disable_default_proxy. Set mode to direct to
-   * switch to direct egress. Set mode to default to use Kernel's default stealth
-   * proxy for a browser with CAPTCHA solving enabled, or direct egress otherwise.
-   * Updating proxy does not change CAPTCHA solver behavior.
+   * Proxy configuration to apply. Provide exactly one of mode, id, or name. Omit to
+   * leave the current configuration unchanged. Cannot be combined with proxy_id or
+   * disable_default_proxy. Set mode to direct to switch to direct egress. Set mode
+   * to auto to use Kernel's default stealth proxy for a browser with challenge
+   * handling enabled, or direct egress otherwise. Updating proxy does not change
+   * challenge handling behavior.
    */
   proxy?: BrowserProxyConfig;
 
@@ -2739,6 +2791,7 @@ export declare namespace Browsers {
     type BrowserAllowlistState as BrowserAllowlistState,
     type BrowserBandwidth as BrowserBandwidth,
     type BrowserCaptchaSolver as BrowserCaptchaSolver,
+    type BrowserChallengeHandling as BrowserChallengeHandling,
     type BrowserCost as BrowserCost,
     type BrowserFingerprint as BrowserFingerprint,
     type BrowserLocation as BrowserLocation,

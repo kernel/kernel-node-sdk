@@ -110,8 +110,9 @@ export class BrowserPools extends APIResource {
    *
    * Requesting a profile returns 409 with code `profile_storage_unavailable` if the
    * profile is stored in the organization's own storage bucket and that storage is
-   * paused or Kernel can't reach it, or the object there doesn't start with a
-   * profile archive's header or is larger than 4 GiB.
+   * paused or was removed (no browser is leased when the unavailable storage is
+   * found before one is taken), or Kernel can't reach it, or the object there
+   * doesn't start with a profile archive's header or is larger than 4 GiB.
    *
    * @example
    * ```ts
@@ -233,9 +234,15 @@ export namespace BrowserPool {
     size: number;
 
     /**
-     * Automatic CAPTCHA solving configuration.
+     * @deprecated Deprecated alias of challenge_handling. Always reports the same
+     * value.
      */
     captcha_solver?: BrowsersAPI.BrowserCaptchaSolver;
+
+    /**
+     * Automatic challenge handling configuration, including CAPTCHA solving.
+     */
+    challenge_handling?: BrowsersAPI.BrowserChallengeHandling;
 
     /**
      * Custom Chrome enterprise policy overrides applied to all browsers in this pool.
@@ -332,10 +339,10 @@ export namespace BrowserPool {
     start_url?: string;
 
     /**
-     * @deprecated Whether browsers in this pool use stealth mode, which is CAPTCHA
-     * solving with Kernel's default stealth proxy unless a proxy is set. A pool with
-     * only captcha_solver enabled reports false. Deprecated in favor of captcha_solver
-     * and proxy.
+     * @deprecated Whether browsers in this pool use stealth mode, which is challenge
+     * handling with Kernel's default stealth proxy unless a proxy is set. A pool with
+     * only challenge_handling enabled reports false. Deprecated in favor of
+     * challenge_handling and proxy.
      */
     stealth?: boolean;
 
@@ -393,7 +400,8 @@ export namespace BrowserPool {
 
 export interface BrowserPoolAcquireResponse {
   /**
-   * Automatic CAPTCHA solving configuration.
+   * @deprecated Deprecated alias of challenge_handling. Always reports the same
+   * value.
    */
   captcha_solver: BrowsersAPI.BrowserCaptchaSolver;
 
@@ -428,10 +436,10 @@ export interface BrowserPoolAcquireResponse {
   session_id: string;
 
   /**
-   * @deprecated Whether the browser session has CAPTCHA solving enabled, in which
-   * case proxy.mode=default uses Kernel's default stealth proxy. A browser created
-   * with only captcha_solver reports true with proxy.mode=direct. Deprecated in
-   * favor of captcha_solver and proxy.
+   * @deprecated Whether the browser session has challenge handling enabled, in which
+   * case proxy.mode=auto uses Kernel's default stealth proxy. A browser created with
+   * only challenge_handling reports true with proxy.mode=direct. Deprecated in favor
+   * of challenge_handling and proxy.
    */
   stealth: boolean;
 
@@ -455,6 +463,11 @@ export interface BrowserPoolAcquireResponse {
    * browsers.
    */
   browser_live_view_url?: string;
+
+  /**
+   * Automatic challenge handling configuration, including CAPTCHA solving.
+   */
+  challenge_handling?: BrowsersAPI.BrowserChallengeHandling;
 
   /**
    * Custom Chrome enterprise policy overrides that were applied to this browser
@@ -655,12 +668,18 @@ export interface BrowserPoolCreateParams {
   size: number;
 
   /**
-   * Automatic CAPTCHA solving for browsers in this pool. Disabled by default.
-   * Enabling it does not select a proxy: when proxy and proxy_id are omitted,
-   * browsers use direct egress unless stealth=true. Set proxy.mode=default for
-   * Kernel's default stealth proxy.
+   * Deprecated alias of challenge_handling. Cannot be combined with a different
+   * challenge_handling value.
    */
   captcha_solver?: BrowsersAPI.BrowserCaptchaSolver;
+
+  /**
+   * Automatic challenge handling, including CAPTCHA solving, for browsers in this
+   * pool. Disabled by default. Enabling it does not select a proxy: when proxy and
+   * proxy_id are omitted, browsers use direct egress unless stealth=true. Set
+   * proxy.mode=auto for Kernel's default stealth proxy.
+   */
+  challenge_handling?: BrowsersAPI.BrowserChallengeHandling;
 
   /**
    * Custom Chrome enterprise policy overrides applied to all browsers in this pool.
@@ -722,12 +741,12 @@ export interface BrowserPoolCreateParams {
   profile?: BrowserPoolCreateParams.Profile;
 
   /**
-   * Proxy configuration for browsers in this pool. Cannot be combined with proxy_id.
-   * Omit to use direct egress, or Kernel's default stealth proxy when stealth=true.
-   * Set mode to direct to force direct egress. Set mode to default to use Kernel's
-   * default stealth proxy when captcha_solver.enabled=true, or direct egress
-   * otherwise. Select id or name to use that proxy. Proxy selection does not change
-   * CAPTCHA solver behavior.
+   * Proxy configuration for browsers in this pool. Provide exactly one of mode, id,
+   * or name. Cannot be combined with proxy_id. Omit to use direct egress, or
+   * Kernel's default stealth proxy when stealth=true. Set mode to direct to force
+   * direct egress. Set mode to auto to use Kernel's default stealth proxy when
+   * challenge_handling.enabled=true, or direct egress otherwise. Select id or name
+   * to use that proxy. Proxy selection does not change challenge handling behavior.
    */
   proxy?: BrowsersAPI.BrowserProxyConfig;
 
@@ -776,10 +795,10 @@ export interface BrowserPoolCreateParams {
   start_url?: string;
 
   /**
-   * @deprecated If true, enables the CAPTCHA solver and, when proxy and proxy_id are
+   * @deprecated If true, enables challenge handling and, when proxy and proxy_id are
    * omitted, uses Kernel's default stealth proxy. Defaults to false. Cannot be
-   * combined with captcha_solver.enabled=false. Deprecated in favor of
-   * captcha_solver and proxy.
+   * combined with challenge_handling.enabled=false. Deprecated in favor of
+   * challenge_handling and proxy.
    */
   stealth?: boolean;
 
@@ -949,11 +968,17 @@ export namespace BrowserPoolCreateParams {
 
 export interface BrowserPoolUpdateParams {
   /**
-   * If provided, replaces whether browsers in this pool automatically solve
-   * CAPTCHAs. Enabling it on a pool with direct egress keeps direct egress unless
-   * proxy, proxy_id, or stealth=true is also set.
+   * Deprecated alias of challenge_handling. Cannot be combined with a different
+   * challenge_handling value.
    */
   captcha_solver?: BrowsersAPI.BrowserCaptchaSolver;
+
+  /**
+   * If provided, replaces whether browsers in this pool automatically handle
+   * challenges such as CAPTCHAs. Enabling it on a pool with direct egress keeps
+   * direct egress unless proxy, proxy_id, or stealth=true is also set.
+   */
+  challenge_handling?: BrowsersAPI.BrowserChallengeHandling;
 
   /**
    * If provided, replaces the custom Chrome enterprise policy overrides applied to
@@ -1048,11 +1073,12 @@ export interface BrowserPoolUpdateParams {
   profile?: BrowserPoolUpdateParams.Profile;
 
   /**
-   * Proxy configuration to apply to browsers warmed after the update. Omit to leave
-   * the current configuration unchanged. Cannot be combined with proxy_id. Set mode
-   * to direct to switch to direct egress. Set mode to default to use Kernel's
-   * default stealth proxy for a pool with CAPTCHA solving enabled, or direct egress
-   * otherwise. Updating proxy does not change CAPTCHA solver behavior.
+   * Proxy configuration to apply to browsers warmed after the update. Provide
+   * exactly one of mode, id, or name. Omit to leave the current configuration
+   * unchanged. Cannot be combined with proxy_id. Set mode to direct to switch to
+   * direct egress. Set mode to auto to use Kernel's default stealth proxy for a pool
+   * with challenge handling enabled, or direct egress otherwise. Updating proxy does
+   * not change challenge handling behavior.
    */
   proxy?: BrowsersAPI.BrowserProxyConfig;
 
@@ -1101,8 +1127,8 @@ export interface BrowserPoolUpdateParams {
   /**
    * @deprecated If provided, replaces whether browsers launch in stealth mode.
    * stealth=true without proxy or proxy_id moves a pool on direct egress to Kernel's
-   * default stealth proxy. Cannot be combined with captcha_solver.enabled=false.
-   * Deprecated in favor of captcha_solver and proxy.
+   * default stealth proxy. Cannot be combined with challenge_handling.enabled=false.
+   * Deprecated in favor of challenge_handling and proxy.
    */
   stealth?: boolean;
 

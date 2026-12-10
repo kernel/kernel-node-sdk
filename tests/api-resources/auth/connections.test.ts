@@ -32,6 +32,7 @@ describe('resource connections', () => {
       auto_reauth: true,
       browser: {
         captcha_solver: { enabled: true },
+        challenge_handling: { enabled: true },
         location: { locale: 'sv-SE' },
         proxy: {
           id: 'x',
@@ -205,6 +206,7 @@ describe('resource connections', () => {
         {
           browser: {
             captcha_solver: { enabled: true },
+            challenge_handling: { enabled: true },
             location: { locale: 'sv-SE' },
             proxy: {
               id: 'x',

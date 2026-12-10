@@ -102,6 +102,7 @@ Types:
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserAllowlistState</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserBandwidth</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserCaptchaSolver</a></code>
+- <code><a href="./src/resources/browsers/browsers.ts">BrowserChallengeHandling</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserCost</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserFingerprint</a></code>
 - <code><a href="./src/resources/browsers/browsers.ts">BrowserLocation</a></code>
@@ -464,6 +465,11 @@ Types:
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthBrowserConfig</a></code>
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthBrowserLocation</a></code>
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthCreateRequest</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthErrorCode</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthHealthCheckEvidence</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthHealthCheckResult</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthHealthCheckSummary</a></code>
+- <code><a href="./src/resources/auth/connections.ts">ManagedAuthPhase</a></code>
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthTimelineEvent</a></code>
 - <code><a href="./src/resources/auth/connections.ts">ManagedAuthUpdateRequest</a></code>
 - <code><a href="./src/resources/auth/connections.ts">SubmitFieldsRequest</a></code>
