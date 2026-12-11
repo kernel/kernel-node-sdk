@@ -370,8 +370,7 @@ export namespace Proxy {
         city?: string;
 
         /**
-         * ISO 3166 country code. If omitted, the proxy uses the global pool without
-         * country targeting.
+         * ISO 3166 country code. Defaults to US if not provided.
          */
         country?: string;
 

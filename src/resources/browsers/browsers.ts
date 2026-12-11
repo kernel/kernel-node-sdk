@@ -927,13 +927,27 @@ export interface BrowserReplTextContent {
 }
 
 /**
- * Session usage metrics.
+ * Session usage metrics. Present on live GET detail responses when available, and
+ * on deleted sessions once usage_status is ready.
  */
 export interface BrowserUsage {
   /**
    * Time in milliseconds the session was actively running.
    */
   uptime_ms: number;
+
+  /**
+   * Current guest memory usage in bytes for a running browser VM. Omitted for
+   * standby or deleted sessions.
+   */
+  current_memory_bytes?: number;
+
+  /**
+   * Peak guest memory usage in bytes observed for the browser session (per lease for
+   * pooled sessions; omitted when unavailable, such as sessions that entered standby
+   * before deletion).
+   */
+  peak_memory_bytes?: number;
 }
 
 /**
@@ -1199,7 +1213,8 @@ export interface BrowserCreateResponse {
   telemetry?: TelemetryAPI.BrowserTelemetryConfig | null;
 
   /**
-   * Session usage metrics.
+   * Session usage metrics. Present on live GET detail responses when available, and
+   * on deleted sessions once usage_status is ready.
    */
   usage?: BrowserUsage;
 
@@ -1460,7 +1475,8 @@ export interface BrowserRetrieveResponse {
   telemetry?: TelemetryAPI.BrowserTelemetryConfig | null;
 
   /**
-   * Session usage metrics.
+   * Session usage metrics. Present on live GET detail responses when available, and
+   * on deleted sessions once usage_status is ready.
    */
   usage?: BrowserUsage;
 
@@ -1721,7 +1737,8 @@ export interface BrowserUpdateResponse {
   telemetry?: TelemetryAPI.BrowserTelemetryConfig | null;
 
   /**
-   * Session usage metrics.
+   * Session usage metrics. Present on live GET detail responses when available, and
+   * on deleted sessions once usage_status is ready.
    */
   usage?: BrowserUsage;
 
@@ -1982,7 +1999,8 @@ export interface BrowserListResponse {
   telemetry?: TelemetryAPI.BrowserTelemetryConfig | null;
 
   /**
-   * Session usage metrics.
+   * Session usage metrics. Present on live GET detail responses when available, and
+   * on deleted sessions once usage_status is ready.
    */
   usage?: BrowserUsage;
 
@@ -2168,8 +2186,8 @@ export interface BrowserCreateParams {
    * Host platform for the browser. Omit it, or set `os` to `linux`, for a Linux
    * browser. This is the operating system the browser runs on; `fingerprint.os` only
    * changes what a Linux browser reports to websites. macOS browsers require an
-   * active paid Start-Up or Enterprise plan; other plans get 403
-   * `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
+   * active Start-Up or Enterprise plan (including Start-Up trials); other plans get
+   * 403 `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
    * Requests can return 503 `platform_unavailable` when no macOS capacity is
    * configured. A macOS request that sets `headless: true`, `memory`, `gpu`,
    * `video_memory`, `profile`, `fingerprint`, `bandwidth`,

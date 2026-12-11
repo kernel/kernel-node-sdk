@@ -642,7 +642,8 @@ export namespace InvocationListBrowsersResponse {
     telemetry?: TelemetryAPI.BrowserTelemetryConfig | null;
 
     /**
-     * Session usage metrics.
+     * Session usage metrics. Present on live GET detail responses when available, and
+     * on deleted sessions once usage_status is ready.
      */
     usage?: BrowsersAPI.BrowserUsage;
 
