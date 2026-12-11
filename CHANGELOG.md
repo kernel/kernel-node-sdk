@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.161.0](https://github.com/kernel/kernel-node-sdk/compare/v0.160.0...v0.161.0) (2026-12-09)
+
+
+### Features
+
+* Accept case-insensitive currency in confirm_transaction and clarify Kernel card authorize timing ([f598662](https://github.com/kernel/kernel-node-sdk/commit/f598662f023d84889320a85203073b56c96ef2c6))
+* Add challenge_handling and proxy.mode auto, keep old names as aliases ([563bb4e](https://github.com/kernel/kernel-node-sdk/commit/563bb4edc520308e88c4ce6cd35a7213afddacd5))
+* Add per-project browser create rate limits ([4693c21](https://github.com/kernel/kernel-node-sdk/commit/4693c21642d57b09566361074491aa3878666054))
+* Keep network telemetry off on browsers with a 1Password vault ([5b60287](https://github.com/kernel/kernel-node-sdk/commit/5b60287d108acac8b4fa81cbe03926dcb15da4d9))
+* Open VGS payment windows at authorize for BYO VGS cards ([0df19d7](https://github.com/kernel/kernel-node-sdk/commit/0df19d7abb65aad28b0f6f28165be4ec2256aed2))
+* Refuse a pool acquire whose profile storage is unavailable before leasing ([e11b125](https://github.com/kernel/kernel-node-sdk/commit/e11b1255c11cdae496ed0649f94f63338d65d536))
+* Reject OTLP destination endpoints that carry a username or password ([1ef6c26](https://github.com/kernel/kernel-node-sdk/commit/1ef6c26cac742b2596d68e498fa10849a6369829))
+* Surface accurate managed auth error codes, failure details, and health check results ([d36a87c](https://github.com/kernel/kernel-node-sdk/commit/d36a87c72ec11a7406d128d2284a9108a022a853))
+
 ## [0.160.0](https://github.com/kernel/kernel-node-sdk/compare/v0.159.0...v0.160.0) (2026-12-04)
 
 

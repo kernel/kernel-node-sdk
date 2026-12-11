@@ -32,15 +32,18 @@ Do not:
 
 ## Inputs
 
-- `$RUNNER_TEMP/sdk-diff.patch`: Node SDK changes for this release (`CHANGELOG.md`,
-  `api.md`, `src/client.ts`, `src/lib`, `src/resources`). The audit covers this diff.
+- `$RUNNER_TEMP/sdk-diff.patch`: Node SDK changes (`CHANGELOG.md`, `api.md`,
+  `src/client.ts`, `src/lib`, `src/resources`) since the release recorded in
+  `.docs/audited-node-sdk-version`. It covers more than one release when an earlier
+  run failed or the branch was regenerated. The audit covers this diff. Do not edit
+  that file; the workflow updates it.
 - `../sdk`: the published Node SDK for the `SDK_VERSION` environment variable.
 - `../python-sdk` and `../go-sdk`: the Python and Go SDKs, at the matching release tag
   when one exists, otherwise their default branch.
 - `$RUNNER_TEMP/kernel-api/packages/api/openapi.yaml` and `$RUNNER_TEMP/openapi-diff.patch`:
   the Kernel API spec and its changes over the same window.
-- `$RUNNER_TEMP/recent-docs-commits.txt`: docs commits on main since the previous
-  release, with the files they touched.
+- `$RUNNER_TEMP/recent-docs-commits.txt`: docs commits on main since the oldest
+  release in the diff, with the files they touched.
 - `$RUNNER_TEMP/open-docs-prs.txt`: open docs PRs and the files they touch.
 - `$RUNNER_TEMP/previous-report.md`, if present: the report for changes already on
   this branch from earlier releases.
@@ -98,7 +101,7 @@ diff. Use concise sections:
 - Languages left unchanged because an SDK lacks the method.
 - Any validation limitations.
 
-If this release needed no docs change, say so in one line and list any missing
+If the diff needed no docs change, say so in one line and list any missing
 coverage. Never claim checks passed unless you ran them. The report becomes part of a
 public PR: include no credentials, customer information, private discussions, or
 internal URLs.
