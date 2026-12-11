@@ -755,6 +755,16 @@ Methods:
 - <code title="get /org/projects/{id_or_name}/limits">client.projects.limits.<a href="./src/resources/projects/limits.ts">retrieve</a>(idOrName) -> ProjectLimits</code>
 - <code title="patch /org/projects/{id_or_name}/limits">client.projects.limits.<a href="./src/resources/projects/limits.ts">update</a>(idOrName, { ...params }) -> ProjectLimits</code>
 
+## Usage
+
+Types:
+
+- <code><a href="./src/resources/projects/usage.ts">ProjectUsage</a></code>
+
+Methods:
+
+- <code title="get /org/projects/{id_or_name}/usage">client.projects.usage.<a href="./src/resources/projects/usage.ts">retrieve</a>(idOrName) -> ProjectUsage</code>
+
 # Organization
 
 ## Entitlements
@@ -778,6 +788,20 @@ Methods:
 
 - <code title="get /org/limits">client.organization.limits.<a href="./src/resources/organization/limits.ts">retrieve</a>() -> OrgLimits</code>
 - <code title="patch /org/limits">client.organization.limits.<a href="./src/resources/organization/limits.ts">update</a>({ ...params }) -> OrgLimits</code>
+
+## Usage
+
+Types:
+
+- <code><a href="./src/resources/organization/usage.ts">OrgUsage</a></code>
+- <code><a href="./src/resources/organization/usage.ts">SpendingCapStatus</a></code>
+- <code><a href="./src/resources/organization/usage.ts">UsageCredits</a></code>
+- <code><a href="./src/resources/organization/usage.ts">UsageMeter</a></code>
+- <code><a href="./src/resources/organization/usage.ts">UsagePeriod</a></code>
+
+Methods:
+
+- <code title="get /org/usage">client.organization.usage.<a href="./src/resources/organization/usage.ts">retrieve</a>() -> OrgUsage</code>
 
 # AuditLogs
 

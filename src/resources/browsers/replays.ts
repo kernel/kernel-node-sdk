@@ -147,8 +147,9 @@ export interface ReplayDownloadParams {
 
 export interface ReplayStartParams {
   /**
-   * Recording framerate in fps. Values above 20 require GPU to be enabled on the
-   * browser session.
+   * Recording framerate in fps. Values above 20 are accepted on macOS and GPU
+   * browsers only. macOS recordings use the live-view stream's actual framerate,
+   * regardless of this setting.
    */
   framerate?: number;
 

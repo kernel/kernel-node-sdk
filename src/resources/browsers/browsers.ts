@@ -927,13 +927,27 @@ export interface BrowserReplTextContent {
 }
 
 /**
- * Session usage metrics.
+ * Session usage metrics. Present on live GET detail responses when available, and
+ * on deleted sessions once usage_status is ready.
  */
 export interface BrowserUsage {
   /**
    * Time in milliseconds the session was actively running.
    */
   uptime_ms: number;
+
+  /**
+   * Current guest memory usage in bytes for a running browser VM. Omitted for
+   * standby or deleted sessions.
+   */
+  current_memory_bytes?: number;
+
+  /**
+   * Peak guest memory usage in bytes observed for the browser session (per lease for
+   * pooled sessions; omitted when unavailable, such as sessions that entered standby
+   * before deletion).
+   */
+  peak_memory_bytes?: number;
 }
 
 /**
@@ -1199,7 +1213,8 @@ export interface BrowserCreateResponse {
   telemetry?: TelemetryAPI.BrowserTelemetryConfig | null;
 
   /**
-   * Session usage metrics.
+   * Session usage metrics. Present on live GET detail responses when available, and
+   * on deleted sessions once usage_status is ready.
    */
   usage?: BrowserUsage;
 
@@ -1220,18 +1235,25 @@ export interface BrowserCreateResponse {
   video_memory?: BrowserVideoMemory;
 
   /**
-   * Initial browser window size in pixels with optional refresh rate. If omitted,
-   * image defaults apply (1920x1080@25). For GPU images, the default is
-   * 1920x1080@60. Arbitrary viewport dimensions and refresh rates are accepted.
-   * Known-good presets include: 2560x1440@10, 1920x1080@25, 1920x1200@25,
-   * 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60, 390x844@60. For
-   * GPU images, recommended presets use one of these resolutions with refresh rates
-   * 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768, 1152x648, 1200x800,
-   * 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080, 1920x1200, 390x844, 360x250,
-   * 768x1024, 800x1600. Viewports outside this list may exhibit unstable live view
-   * or recording behavior. If refresh_rate is not provided, it will be automatically
-   * determined based on the resolution (higher resolutions use lower refresh rates
-   * to keep bandwidth reasonable).
+   * Initial browser window size in pixels with optional refresh rate.
+   *
+   * For Linux browsers: If omitted, image defaults apply (1920x1080@25). For GPU
+   * images, the default is 1920x1080@60. Arbitrary viewport dimensions and refresh
+   * rates are accepted. Known-good presets include: 2560x1440@10, 1920x1080@25,
+   * 1920x1200@25, 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60,
+   * 390x844@60. For GPU images, recommended presets use one of these resolutions
+   * with refresh rates 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768,
+   * 1152x648, 1200x800, 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080,
+   * 1920x1200, 390x844, 360x250, 768x1024, 800x1600. Viewports outside this list may
+   * exhibit unstable live view or recording behavior. If refresh_rate is not
+   * provided, it will be automatically determined based on the resolution (higher
+   * resolutions use lower refresh rates to keep bandwidth reasonable).
+   *
+   * macOS browsers do not accept arbitrary dimensions or refresh rates. The virtual
+   * display supports only these sizes at 60 Hz: 800x520, 800x600, 1024x666,
+   * 1024x768, 1280x832, 1280x960, 1344x872, 1344x1008, 1512x982, 1600x1040,
+   * 1600x1200, 1920x1246, 2048x1330, 3024x1964. If refresh_rate is omitted, it
+   * defaults to 60 Hz on both create and update.
    */
   viewport?: Shared.BrowserViewport;
 }
@@ -1460,7 +1482,8 @@ export interface BrowserRetrieveResponse {
   telemetry?: TelemetryAPI.BrowserTelemetryConfig | null;
 
   /**
-   * Session usage metrics.
+   * Session usage metrics. Present on live GET detail responses when available, and
+   * on deleted sessions once usage_status is ready.
    */
   usage?: BrowserUsage;
 
@@ -1481,18 +1504,25 @@ export interface BrowserRetrieveResponse {
   video_memory?: BrowserVideoMemory;
 
   /**
-   * Initial browser window size in pixels with optional refresh rate. If omitted,
-   * image defaults apply (1920x1080@25). For GPU images, the default is
-   * 1920x1080@60. Arbitrary viewport dimensions and refresh rates are accepted.
-   * Known-good presets include: 2560x1440@10, 1920x1080@25, 1920x1200@25,
-   * 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60, 390x844@60. For
-   * GPU images, recommended presets use one of these resolutions with refresh rates
-   * 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768, 1152x648, 1200x800,
-   * 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080, 1920x1200, 390x844, 360x250,
-   * 768x1024, 800x1600. Viewports outside this list may exhibit unstable live view
-   * or recording behavior. If refresh_rate is not provided, it will be automatically
-   * determined based on the resolution (higher resolutions use lower refresh rates
-   * to keep bandwidth reasonable).
+   * Initial browser window size in pixels with optional refresh rate.
+   *
+   * For Linux browsers: If omitted, image defaults apply (1920x1080@25). For GPU
+   * images, the default is 1920x1080@60. Arbitrary viewport dimensions and refresh
+   * rates are accepted. Known-good presets include: 2560x1440@10, 1920x1080@25,
+   * 1920x1200@25, 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60,
+   * 390x844@60. For GPU images, recommended presets use one of these resolutions
+   * with refresh rates 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768,
+   * 1152x648, 1200x800, 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080,
+   * 1920x1200, 390x844, 360x250, 768x1024, 800x1600. Viewports outside this list may
+   * exhibit unstable live view or recording behavior. If refresh_rate is not
+   * provided, it will be automatically determined based on the resolution (higher
+   * resolutions use lower refresh rates to keep bandwidth reasonable).
+   *
+   * macOS browsers do not accept arbitrary dimensions or refresh rates. The virtual
+   * display supports only these sizes at 60 Hz: 800x520, 800x600, 1024x666,
+   * 1024x768, 1280x832, 1280x960, 1344x872, 1344x1008, 1512x982, 1600x1040,
+   * 1600x1200, 1920x1246, 2048x1330, 3024x1964. If refresh_rate is omitted, it
+   * defaults to 60 Hz on both create and update.
    */
   viewport?: Shared.BrowserViewport;
 }
@@ -1721,7 +1751,8 @@ export interface BrowserUpdateResponse {
   telemetry?: TelemetryAPI.BrowserTelemetryConfig | null;
 
   /**
-   * Session usage metrics.
+   * Session usage metrics. Present on live GET detail responses when available, and
+   * on deleted sessions once usage_status is ready.
    */
   usage?: BrowserUsage;
 
@@ -1742,18 +1773,25 @@ export interface BrowserUpdateResponse {
   video_memory?: BrowserVideoMemory;
 
   /**
-   * Initial browser window size in pixels with optional refresh rate. If omitted,
-   * image defaults apply (1920x1080@25). For GPU images, the default is
-   * 1920x1080@60. Arbitrary viewport dimensions and refresh rates are accepted.
-   * Known-good presets include: 2560x1440@10, 1920x1080@25, 1920x1200@25,
-   * 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60, 390x844@60. For
-   * GPU images, recommended presets use one of these resolutions with refresh rates
-   * 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768, 1152x648, 1200x800,
-   * 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080, 1920x1200, 390x844, 360x250,
-   * 768x1024, 800x1600. Viewports outside this list may exhibit unstable live view
-   * or recording behavior. If refresh_rate is not provided, it will be automatically
-   * determined based on the resolution (higher resolutions use lower refresh rates
-   * to keep bandwidth reasonable).
+   * Initial browser window size in pixels with optional refresh rate.
+   *
+   * For Linux browsers: If omitted, image defaults apply (1920x1080@25). For GPU
+   * images, the default is 1920x1080@60. Arbitrary viewport dimensions and refresh
+   * rates are accepted. Known-good presets include: 2560x1440@10, 1920x1080@25,
+   * 1920x1200@25, 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60,
+   * 390x844@60. For GPU images, recommended presets use one of these resolutions
+   * with refresh rates 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768,
+   * 1152x648, 1200x800, 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080,
+   * 1920x1200, 390x844, 360x250, 768x1024, 800x1600. Viewports outside this list may
+   * exhibit unstable live view or recording behavior. If refresh_rate is not
+   * provided, it will be automatically determined based on the resolution (higher
+   * resolutions use lower refresh rates to keep bandwidth reasonable).
+   *
+   * macOS browsers do not accept arbitrary dimensions or refresh rates. The virtual
+   * display supports only these sizes at 60 Hz: 800x520, 800x600, 1024x666,
+   * 1024x768, 1280x832, 1280x960, 1344x872, 1344x1008, 1512x982, 1600x1040,
+   * 1600x1200, 1920x1246, 2048x1330, 3024x1964. If refresh_rate is omitted, it
+   * defaults to 60 Hz on both create and update.
    */
   viewport?: Shared.BrowserViewport;
 }
@@ -1982,7 +2020,8 @@ export interface BrowserListResponse {
   telemetry?: TelemetryAPI.BrowserTelemetryConfig | null;
 
   /**
-   * Session usage metrics.
+   * Session usage metrics. Present on live GET detail responses when available, and
+   * on deleted sessions once usage_status is ready.
    */
   usage?: BrowserUsage;
 
@@ -2003,18 +2042,25 @@ export interface BrowserListResponse {
   video_memory?: BrowserVideoMemory;
 
   /**
-   * Initial browser window size in pixels with optional refresh rate. If omitted,
-   * image defaults apply (1920x1080@25). For GPU images, the default is
-   * 1920x1080@60. Arbitrary viewport dimensions and refresh rates are accepted.
-   * Known-good presets include: 2560x1440@10, 1920x1080@25, 1920x1200@25,
-   * 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60, 390x844@60. For
-   * GPU images, recommended presets use one of these resolutions with refresh rates
-   * 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768, 1152x648, 1200x800,
-   * 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080, 1920x1200, 390x844, 360x250,
-   * 768x1024, 800x1600. Viewports outside this list may exhibit unstable live view
-   * or recording behavior. If refresh_rate is not provided, it will be automatically
-   * determined based on the resolution (higher resolutions use lower refresh rates
-   * to keep bandwidth reasonable).
+   * Initial browser window size in pixels with optional refresh rate.
+   *
+   * For Linux browsers: If omitted, image defaults apply (1920x1080@25). For GPU
+   * images, the default is 1920x1080@60. Arbitrary viewport dimensions and refresh
+   * rates are accepted. Known-good presets include: 2560x1440@10, 1920x1080@25,
+   * 1920x1200@25, 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60,
+   * 390x844@60. For GPU images, recommended presets use one of these resolutions
+   * with refresh rates 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768,
+   * 1152x648, 1200x800, 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080,
+   * 1920x1200, 390x844, 360x250, 768x1024, 800x1600. Viewports outside this list may
+   * exhibit unstable live view or recording behavior. If refresh_rate is not
+   * provided, it will be automatically determined based on the resolution (higher
+   * resolutions use lower refresh rates to keep bandwidth reasonable).
+   *
+   * macOS browsers do not accept arbitrary dimensions or refresh rates. The virtual
+   * display supports only these sizes at 60 Hz: 800x520, 800x600, 1024x666,
+   * 1024x768, 1280x832, 1280x960, 1344x872, 1344x1008, 1512x982, 1600x1040,
+   * 1600x1200, 1920x1246, 2048x1330, 3024x1964. If refresh_rate is omitted, it
+   * defaults to 60 Hz on both create and update.
    */
   viewport?: Shared.BrowserViewport;
 }
@@ -2168,8 +2214,8 @@ export interface BrowserCreateParams {
    * Host platform for the browser. Omit it, or set `os` to `linux`, for a Linux
    * browser. This is the operating system the browser runs on; `fingerprint.os` only
    * changes what a Linux browser reports to websites. macOS browsers require an
-   * active paid Start-Up or Enterprise plan; other plans get 403
-   * `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
+   * active Start-Up or Enterprise plan (including Start-Up trials); other plans get
+   * 403 `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
    * Requests can return 503 `platform_unavailable` when no macOS capacity is
    * configured. A macOS request that sets `headless: true`, `memory`, `gpu`,
    * `video_memory`, `profile`, `fingerprint`, `bandwidth`,
@@ -2279,18 +2325,25 @@ export interface BrowserCreateParams {
   video_memory?: BrowserVideoMemory;
 
   /**
-   * Initial browser window size in pixels with optional refresh rate. If omitted,
-   * image defaults apply (1920x1080@25). For GPU images, the default is
-   * 1920x1080@60. Arbitrary viewport dimensions and refresh rates are accepted.
-   * Known-good presets include: 2560x1440@10, 1920x1080@25, 1920x1200@25,
-   * 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60, 390x844@60. For
-   * GPU images, recommended presets use one of these resolutions with refresh rates
-   * 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768, 1152x648, 1200x800,
-   * 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080, 1920x1200, 390x844, 360x250,
-   * 768x1024, 800x1600. Viewports outside this list may exhibit unstable live view
-   * or recording behavior. If refresh_rate is not provided, it will be automatically
-   * determined based on the resolution (higher resolutions use lower refresh rates
-   * to keep bandwidth reasonable).
+   * Initial browser window size in pixels with optional refresh rate.
+   *
+   * For Linux browsers: If omitted, image defaults apply (1920x1080@25). For GPU
+   * images, the default is 1920x1080@60. Arbitrary viewport dimensions and refresh
+   * rates are accepted. Known-good presets include: 2560x1440@10, 1920x1080@25,
+   * 1920x1200@25, 1440x900@25, 1280x800@60, 1024x768@60, 1200x800@60, 768x1024@60,
+   * 390x844@60. For GPU images, recommended presets use one of these resolutions
+   * with refresh rates 60, 30, 25, or 10: 800x600, 960x720, 1024x576, 1024x768,
+   * 1152x648, 1200x800, 1280x720, 1368x768, 1440x900, 1600x900, 1920x1080,
+   * 1920x1200, 390x844, 360x250, 768x1024, 800x1600. Viewports outside this list may
+   * exhibit unstable live view or recording behavior. If refresh_rate is not
+   * provided, it will be automatically determined based on the resolution (higher
+   * resolutions use lower refresh rates to keep bandwidth reasonable).
+   *
+   * macOS browsers do not accept arbitrary dimensions or refresh rates. The virtual
+   * display supports only these sizes at 60 Hz: 800x520, 800x600, 1024x666,
+   * 1024x768, 1280x832, 1280x960, 1344x872, 1344x1008, 1512x982, 1600x1040,
+   * 1600x1200, 1920x1246, 2048x1330, 3024x1964. If refresh_rate is omitted, it
+   * defaults to 60 Hz on both create and update.
    */
   viewport?: Shared.BrowserViewport;
 }
