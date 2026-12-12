@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.162.0](https://github.com/kernel/kernel-node-sdk/compare/v0.161.0...v0.162.0) (2026-12-12)
+
+
+### Features
+
+* Add optional status and error_code to BrowserPageCrashedEvent schema ([cd7929b](https://github.com/kernel/kernel-node-sdk/commit/cd7929b338d3e23f389ac06bfe88bae2a6f6476f))
+* chore(stlc): seal custom-code tracking files ([6a84a7b](https://github.com/kernel/kernel-node-sdk/commit/6a84a7be167e185d6566f3b72996601c2fb2f9fe))
+* Declare the Enterprise Managed Auth schema and management API ([b95efa8](https://github.com/kernel/kernel-node-sdk/commit/b95efa8251aecc7f8178ca739dc3d3531b49b5bc))
+* Validate macOS viewports and allow 60 fps replays ([a59177a](https://github.com/kernel/kernel-node-sdk/commit/a59177a939fcf11e04dc4e1f7c86a538a2cb6874))
+
 ## [0.161.0](https://github.com/kernel/kernel-node-sdk/compare/v0.160.0...v0.161.0) (2026-12-09)
 
 
