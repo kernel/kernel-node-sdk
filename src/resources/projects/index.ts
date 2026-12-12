@@ -16,3 +16,4 @@ export {
   type ProjectListParams,
   type ProjectsOffsetPagination,
 } from './projects';
+export { Usage, type ProjectUsage } from './usage';

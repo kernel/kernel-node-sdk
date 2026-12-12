@@ -3,6 +3,8 @@
 import { APIResource } from '../../core/resource';
 import * as LimitsAPI from './limits';
 import { LimitUpdateParams, Limits, ProjectLimits, UpdateProjectLimitsRequest } from './limits';
+import * as UsageAPI from './usage';
+import { ProjectUsage, Usage } from './usage';
 import { APIPromise } from '../../core/api-promise';
 import { OffsetPagination, type OffsetPaginationParams, PagePromise } from '../../core/pagination';
 import { buildHeaders } from '../../internal/headers';
@@ -14,6 +16,7 @@ import { path } from '../../internal/utils/path';
  */
 export class Projects extends APIResource {
   limits: LimitsAPI.Limits = new LimitsAPI.Limits(this._client);
+  usage: UsageAPI.Usage = new UsageAPI.Usage(this._client);
 
   /**
    * Create a new project within the authenticated organization.
@@ -170,6 +173,7 @@ export interface ProjectListParams extends OffsetPaginationParams {
 }
 
 Projects.Limits = Limits;
+Projects.Usage = Usage;
 
 export declare namespace Projects {
   export {
@@ -188,4 +192,6 @@ export declare namespace Projects {
     type UpdateProjectLimitsRequest as UpdateProjectLimitsRequest,
     type LimitUpdateParams as LimitUpdateParams,
   };
+
+  export { Usage as Usage, type ProjectUsage as ProjectUsage };
 }

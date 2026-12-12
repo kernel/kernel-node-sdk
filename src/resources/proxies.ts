@@ -208,8 +208,7 @@ export namespace ProxyCreateResponse {
     city?: string;
 
     /**
-     * ISO 3166 country code. If omitted, the proxy uses the global pool without
-     * country targeting.
+     * ISO 3166 country code. Defaults to US if not provided.
      */
     country?: string;
 
@@ -369,8 +368,7 @@ export namespace ProxyRetrieveResponse {
     city?: string;
 
     /**
-     * ISO 3166 country code. If omitted, the proxy uses the global pool without
-     * country targeting.
+     * ISO 3166 country code. Defaults to US if not provided.
      */
     country?: string;
 
@@ -530,8 +528,7 @@ export namespace ProxyUpdateResponse {
     city?: string;
 
     /**
-     * ISO 3166 country code. If omitted, the proxy uses the global pool without
-     * country targeting.
+     * ISO 3166 country code. Defaults to US if not provided.
      */
     country?: string;
 
@@ -691,8 +688,7 @@ export namespace ProxyListResponse {
     city?: string;
 
     /**
-     * ISO 3166 country code. If omitted, the proxy uses the global pool without
-     * country targeting.
+     * ISO 3166 country code. Defaults to US if not provided.
      */
     country?: string;
 
@@ -852,8 +848,7 @@ export namespace ProxyCheckResponse {
     city?: string;
 
     /**
-     * ISO 3166 country code. If omitted, the proxy uses the global pool without
-     * country targeting.
+     * ISO 3166 country code. Defaults to US if not provided.
      */
     country?: string;
 
@@ -993,8 +988,7 @@ export namespace ProxyCreateParams {
     city?: string;
 
     /**
-     * ISO 3166 country code. If omitted, the proxy uses the global pool without
-     * country targeting.
+     * ISO 3166 country code. Defaults to US if not provided.
      */
     country?: string;
 

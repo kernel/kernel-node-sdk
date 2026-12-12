@@ -287,6 +287,11 @@ import {
   ResolveRequest,
   Target,
 } from './resources/config-registry/config-registry';
+import {
+  EnterpriseManagedAuth,
+  EnterpriseManagedAuthSettings,
+  EnterpriseManagedAuthUpdateParams,
+} from './resources/enterprise-managed-auth/enterprise-managed-auth';
 import { Organization } from './resources/organization/organization';
 import {
   CreateProjectRequest,
@@ -1252,6 +1257,7 @@ export class Kernel {
     new API.WorkloadIdentityFederationRules(this);
   workloadIdentityAuthenticationEvents: API.WorkloadIdentityAuthenticationEvents =
     new API.WorkloadIdentityAuthenticationEvents(this);
+  enterpriseManagedAuth: API.EnterpriseManagedAuth = new API.EnterpriseManagedAuth(this);
   /**
    * Configure external credential providers like 1Password.
    */
@@ -1288,6 +1294,7 @@ Kernel.ServiceAccounts = ServiceAccounts;
 Kernel.WorkloadIdentityIssuers = WorkloadIdentityIssuers;
 Kernel.WorkloadIdentityFederationRules = WorkloadIdentityFederationRules;
 Kernel.WorkloadIdentityAuthenticationEvents = WorkloadIdentityAuthenticationEvents;
+Kernel.EnterpriseManagedAuth = EnterpriseManagedAuth;
 Kernel.CredentialProviders = CredentialProviders;
 Kernel.SearchResource = SearchResource;
 
@@ -1606,6 +1613,12 @@ export declare namespace Kernel {
     type WorkloadIdentityAuthenticationEvent as WorkloadIdentityAuthenticationEvent,
     type WorkloadIdentityAuthenticationEventsOffsetPagination as WorkloadIdentityAuthenticationEventsOffsetPagination,
     type WorkloadIdentityAuthenticationEventListParams as WorkloadIdentityAuthenticationEventListParams,
+  };
+
+  export {
+    EnterpriseManagedAuth as EnterpriseManagedAuth,
+    type EnterpriseManagedAuthSettings as EnterpriseManagedAuthSettings,
+    type EnterpriseManagedAuthUpdateParams as EnterpriseManagedAuthUpdateParams,
   };
 
   export {

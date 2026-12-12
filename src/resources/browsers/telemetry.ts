@@ -3839,9 +3839,9 @@ export namespace BrowserNetworkResponseEvent {
 
 /**
  * A page's renderer process crashed (an "Aw, Snap!" failure) while the browser
- * process itself stayed alive. Reported on the crashed page's session, with the
- * session and target ids on `source.metadata`. Captured only while the `page`
- * category is enabled.
+ * process itself stayed alive. Carries `target_id` and `target_type` on
+ * `source.metadata`, along with `cdp_session_id` when a CDP session is attached to
+ * the target. Captured only while the `page` category is enabled.
  */
 export interface BrowserPageCrashedEvent {
   category: 'page';
@@ -3889,6 +3889,22 @@ export namespace BrowserPageCrashedEvent {
      * URL the page was on when its renderer process crashed.
      */
     url: string;
+
+    /**
+     * Termination error code reported by Chrome's CDP Target.targetCrashed event (on
+     * Linux, typically a POSIX signal number such as 9 for SIGKILL, 11 for SIGSEGV, or
+     * 15 for SIGTERM, or 0 when Chrome does not report a specific code). Absent when
+     * Chrome does not emit Target.targetCrashed for the target.
+     */
+    error_code?: number;
+
+    /**
+     * Termination status reported by Chrome's CDP Target.targetCrashed event (for
+     * example, `crashed`, `killed`, or `oom`). Absent when Chrome does not report a
+     * termination status for the target (such as worker targets that only emit
+     * Inspector.targetCrashed).
+     */
+    status?: string;
   }
 }
 
