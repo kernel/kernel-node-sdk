@@ -912,6 +912,59 @@ Methods:
 
 - <code title="get /org/workload_identity_authentication_events">client.workloadIdentityAuthenticationEvents.<a href="./src/resources/workload-identity-authentication-events.ts">list</a>({ ...params }) -> WorkloadIdentityAuthenticationEventsOffsetPagination</code>
 
+# EnterpriseManagedAuth
+
+Types:
+
+- <code><a href="./src/resources/enterprise-managed-auth/enterprise-managed-auth.ts">EnterpriseManagedAuthSettings</a></code>
+
+Methods:
+
+- <code title="get /org/enterprise_managed_auth">client.enterpriseManagedAuth.<a href="./src/resources/enterprise-managed-auth/enterprise-managed-auth.ts">retrieve</a>() -> EnterpriseManagedAuthSettings</code>
+- <code title="patch /org/enterprise_managed_auth">client.enterpriseManagedAuth.<a href="./src/resources/enterprise-managed-auth/enterprise-managed-auth.ts">update</a>({ ...params }) -> EnterpriseManagedAuthSettings</code>
+
+## Issuers
+
+Types:
+
+- <code><a href="./src/resources/enterprise-managed-auth/issuers.ts">EnterpriseManagedAuthIssuer</a></code>
+- <code><a href="./src/resources/enterprise-managed-auth/issuers.ts">EnterpriseManagedAuthIssuerKind</a></code>
+- <code><a href="./src/resources/enterprise-managed-auth/issuers.ts">EnterpriseManagedAuthIssuerProblem</a></code>
+- <code><a href="./src/resources/enterprise-managed-auth/issuers.ts">EnterpriseManagedAuthProjectScopeMode</a></code>
+- <code><a href="./src/resources/enterprise-managed-auth/issuers.ts">EnterpriseManagedAuthSSO</a></code>
+- <code><a href="./src/resources/enterprise-managed-auth/issuers.ts">EnterpriseManagedAuthSSOConfig</a></code>
+
+Methods:
+
+- <code title="post /org/enterprise_managed_auth/issuers">client.enterpriseManagedAuth.issuers.<a href="./src/resources/enterprise-managed-auth/issuers.ts">create</a>({ ...params }) -> EnterpriseManagedAuthIssuer</code>
+- <code title="get /org/enterprise_managed_auth/issuers/{id}">client.enterpriseManagedAuth.issuers.<a href="./src/resources/enterprise-managed-auth/issuers.ts">retrieve</a>(id) -> EnterpriseManagedAuthIssuer</code>
+- <code title="patch /org/enterprise_managed_auth/issuers/{id}">client.enterpriseManagedAuth.issuers.<a href="./src/resources/enterprise-managed-auth/issuers.ts">update</a>(id, { ...params }) -> EnterpriseManagedAuthIssuer</code>
+- <code title="get /org/enterprise_managed_auth/issuers">client.enterpriseManagedAuth.issuers.<a href="./src/resources/enterprise-managed-auth/issuers.ts">list</a>({ ...params }) -> EnterpriseManagedAuthIssuersOffsetPagination</code>
+- <code title="delete /org/enterprise_managed_auth/issuers/{id}">client.enterpriseManagedAuth.issuers.<a href="./src/resources/enterprise-managed-auth/issuers.ts">delete</a>(id) -> void</code>
+
+## Connections
+
+Types:
+
+- <code><a href="./src/resources/enterprise-managed-auth/connections.ts">EnterpriseManagedAuthConnection</a></code>
+- <code><a href="./src/resources/enterprise-managed-auth/connections.ts">ConnectionListResponse</a></code>
+
+Methods:
+
+- <code title="get /org/enterprise_managed_auth/connections">client.enterpriseManagedAuth.connections.<a href="./src/resources/enterprise-managed-auth/connections.ts">list</a>() -> ConnectionListResponse</code>
+
+## Permissions
+
+Types:
+
+- <code><a href="./src/resources/enterprise-managed-auth/permissions.ts">EnterpriseManagedAuthPermissionCatalog</a></code>
+- <code><a href="./src/resources/enterprise-managed-auth/permissions.ts">EnterpriseManagedAuthPermissionGroup</a></code>
+- <code><a href="./src/resources/enterprise-managed-auth/permissions.ts">EnterpriseManagedAuthPermissionOption</a></code>
+
+Methods:
+
+- <code title="get /org/enterprise_managed_auth/permissions">client.enterpriseManagedAuth.permissions.<a href="./src/resources/enterprise-managed-auth/permissions.ts">retrieve</a>() -> EnterpriseManagedAuthPermissionCatalog</code>
+
 # CredentialProviders
 
 Types:

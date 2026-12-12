@@ -147,6 +147,11 @@ export {
   type DeploymentListResponsesOffsetPagination,
 } from './deployments';
 export {
+  EnterpriseManagedAuth,
+  type EnterpriseManagedAuthSettings,
+  type EnterpriseManagedAuthUpdateParams,
+} from './enterprise-managed-auth/enterprise-managed-auth';
+export {
   Extensions,
   type ExtensionListResponse,
   type ExtensionGetResponse,
