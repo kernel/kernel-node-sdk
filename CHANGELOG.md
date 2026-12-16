@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.163.0](https://github.com/kernel/kernel-node-sdk/compare/v0.162.0...v0.163.0) (2026-12-16)
+
+
+### Features
+
+* chore(stlc): seal custom-code tracking files ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+
 ## [0.162.0](https://github.com/kernel/kernel-node-sdk/compare/v0.161.0...v0.162.0) (2026-12-12)
 
 
