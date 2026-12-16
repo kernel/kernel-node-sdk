@@ -77,6 +77,7 @@ describe('resource proxies', () => {
           limit: 1,
           name: 'name',
           offset: 0,
+          page_token: 'page_token',
           query: 'query',
         },
         { path: '/_stainless_unknown_path' },

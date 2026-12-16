@@ -2,7 +2,7 @@
 
 import { APIResource } from '../core/resource';
 import { APIPromise } from '../core/api-promise';
-import { OffsetPagination, type OffsetPaginationParams, PagePromise } from '../core/pagination';
+import { PagePromise, PageTokenPagination, type PageTokenPaginationParams } from '../core/pagination';
 import { buildHeaders } from '../internal/headers';
 import { RequestOptions } from '../internal/request-options';
 import { path } from '../internal/utils/path';
@@ -74,8 +74,8 @@ export class Proxies extends APIResource {
   list(
     query: ProxyListParams | null | undefined = {},
     options?: RequestOptions,
-  ): PagePromise<ProxyListResponsesOffsetPagination, ProxyListResponse> {
-    return this._client.getAPIList('/proxies', OffsetPagination<ProxyListResponse>, { query, ...options });
+  ): PagePromise<ProxyListResponsesPageTokenPagination, ProxyListResponse> {
+    return this._client.getAPIList('/proxies', PageTokenPagination<ProxyListResponse>, { query, ...options });
   }
 
   /**
@@ -118,7 +118,7 @@ export class Proxies extends APIResource {
   }
 }
 
-export type ProxyListResponsesOffsetPagination = OffsetPagination<ProxyListResponse>;
+export type ProxyListResponsesPageTokenPagination = PageTokenPagination<ProxyListResponse>;
 
 /**
  * Configuration for routing traffic through a proxy.
@@ -1091,7 +1091,7 @@ export namespace ProxyUpdateParams {
   }
 }
 
-export interface ProxyListParams extends OffsetPaginationParams {
+export interface ProxyListParams extends PageTokenPaginationParams {
   /**
    * Exact match on the primary exit IP of ISP proxies. Must be an IPv4 address. Only
    * ISP proxies are matched: the ip_address shown on other proxy types is a one-time
@@ -1105,6 +1105,12 @@ export interface ProxyListParams extends OffsetPaginationParams {
    * so multiple proxies may match.
    */
   name?: string;
+
+  /**
+   * Offset the number of proxies to return. Ignored when page_token is set. Prefer
+   * page_token for paging through results.
+   */
+  offset?: number;
 
   /**
    * Case-insensitive substring match against proxy name, host, or IP address. IDs
@@ -1139,7 +1145,7 @@ export declare namespace Proxies {
     type ProxyUpdateResponse as ProxyUpdateResponse,
     type ProxyListResponse as ProxyListResponse,
     type ProxyCheckResponse as ProxyCheckResponse,
-    type ProxyListResponsesOffsetPagination as ProxyListResponsesOffsetPagination,
+    type ProxyListResponsesPageTokenPagination as ProxyListResponsesPageTokenPagination,
     type ProxyCreateParams as ProxyCreateParams,
     type ProxyUpdateParams as ProxyUpdateParams,
     type ProxyListParams as ProxyListParams,

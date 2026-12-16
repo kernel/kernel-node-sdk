@@ -105,6 +105,7 @@ describe('resource apiKeys', () => {
           service_account_id: 'service_account_id',
           sort_by: 'created_at',
           sort_direction: 'asc',
+          source_ip_restricted: true,
           status: 'active',
         },
         { path: '/_stainless_unknown_path' },
