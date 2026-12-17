@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.164.0](https://github.com/kernel/kernel-node-sdk/compare/v0.163.0...v0.164.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* page browsers.list by page token
+
+### Features
+
+* page browsers.list by page token ([64d13d4](https://github.com/kernel/kernel-node-sdk/commit/64d13d4c62c9ca5dd8577f9eb2f25643c9649146))
+* Support RSA-OAEP-256 for encrypted vault credential values ([665cde6](https://github.com/kernel/kernel-node-sdk/commit/665cde66601c6ae53508762b732b4fc1034a58b2))
+
 ## [0.163.0](https://github.com/kernel/kernel-node-sdk/compare/v0.162.0...v0.163.0) (2026-12-16)
 
 
