@@ -205,7 +205,7 @@ export {
   type ProxyUpdateParams,
   type ProxyListParams,
   type ProxyCheckParams,
-  type ProxyListResponsesOffsetPagination,
+  type ProxyListResponsesPageTokenPagination,
 } from './proxies';
 export {
   ProxyIPs,

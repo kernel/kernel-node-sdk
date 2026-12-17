@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.163.0](https://github.com/kernel/kernel-node-sdk/compare/v0.162.0...v0.163.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* page proxies.list by page token. `client.proxies.list()` now returns `ProxyListResponsesPageTokenPagination` instead of `ProxyListResponsesOffsetPagination`, and the page has `next_page_token` instead of `next_offset`. Auto-pagination follows `X-Next-Page-Token`; `limit`, `offset`, `items`, `hasNextPage()` and `for await` keep working.
+
+### Features
+
+* Add a source_ip_restricted filter to the API keys list ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+* Align browser location before switching proxies ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+* Cap every GET /proxies page at 1000 ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+* Collect TOTP secrets in the hosted vault form with a confirmation code ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+* Give new personal API keys a source IP allowlist by default ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+* Load and save browser profiles on macOS ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+* Open continuous audit log export to all active paid plans ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+* page proxies.list by page token ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+* Record Kernel staff resource changes in the customer audit log ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+* Return 410 session_gone for replay start/stop on deleted browsers ([3109120](https://github.com/kernel/kernel-node-sdk/commit/310912093f6ad684511de06607c8023a3659aeb9))
+
 ## [0.162.0](https://github.com/kernel/kernel-node-sdk/compare/v0.161.0...v0.162.0) (2026-12-12)
 
 

@@ -144,7 +144,7 @@ export class PageTokenPagination<Item> extends AbstractPage<Item> {
       return false;
     }
 
-    return super.hasNextPage();
+    return this.nextPageRequestOptions() != null;
   }
 
   nextPageRequestOptions(): PageRequestOptions | null {

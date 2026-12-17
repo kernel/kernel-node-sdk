@@ -222,6 +222,11 @@ export class Browsers extends APIResource {
    * object there doesn't start with a profile archive's header or is larger than 4
    * GiB.
    *
+   * A proxy change that affects location applies the new location before saving the
+   * proxy binding. Traffic switches asynchronously. If the API returns
+   * `browser_location_unconfirmed`, create a new browser. If applying a saved
+   * override fails without a proxy change, retry the location update.
+   *
    * @example
    * ```ts
    * const browser = await client.browsers.update(
@@ -508,8 +513,9 @@ export interface BrowserLocation {
   locale: string;
 
   /**
-   * Where one effective browser location field came from. `override` is set
-   * explicitly on the session; `default` comes from the browser's region.
+   * Source of the selected timezone or locale. `override` is set on the session,
+   * `proxy` comes from the proxy's configured geography, and `default` comes from
+   * the browser region.
    */
   locale_source: BrowserLocationSource;
 
@@ -519,46 +525,45 @@ export interface BrowserLocation {
   timezone: string;
 
   /**
-   * Where one effective browser location field came from. `override` is set
-   * explicitly on the session; `default` comes from the browser's region.
+   * Source of the selected timezone or locale. `override` is set on the session,
+   * `proxy` comes from the proxy's configured geography, and `default` comes from
+   * the browser region.
    */
   timezone_source: BrowserLocationSource;
 }
 
 export interface BrowserLocationRequest {
   /**
-   * Session-only supported canonical BCP 47 locale override. Omit to use the default
-   * for the browser's region.
+   * Supported canonical BCP 47 locale override for this session.
    */
   locale?: string;
 
   /**
-   * Session-only IANA timezone override. Omit to use the default for the browser's
-   * region.
+   * IANA timezone override for this session.
    */
   timezone?: string;
 }
 
 /**
- * Where one effective browser location field came from. `override` is set
- * explicitly on the session; `default` comes from the browser's region.
+ * Source of the selected timezone or locale. `override` is set on the session,
+ * `proxy` comes from the proxy's configured geography, and `default` comes from
+ * the browser region.
  */
-export type BrowserLocationSource = 'override' | 'default';
+export type BrowserLocationSource = 'override' | 'proxy' | 'default';
 
 /**
- * Omit a field to leave it unchanged, set a string override, or set null to clear
- * the override and use the default for the browser's region.
+ * Omit a field to keep its override, set a string to replace it, or set `null` to
+ * clear it and use the session's proxy-derived value if available, otherwise the
+ * browser region default.
  */
 export interface BrowserLocationUpdateRequest {
   /**
-   * Session-only supported canonical BCP 47 locale override. Null clears the
-   * override and uses the browser region's default.
+   * Supported canonical BCP 47 locale override for this session.
    */
   locale?: string | null;
 
   /**
-   * Session-only IANA timezone override. Null clears the override and uses the
-   * browser region's default.
+   * IANA timezone override for this session.
    */
   timezone?: string | null;
 }
@@ -2186,8 +2191,9 @@ export interface BrowserCreateParams {
   kiosk_mode?: boolean;
 
   /**
-   * Optional session-only timezone and locale overrides. Each omitted field uses the
-   * default for the browser's region. start_url opens once the location applies.
+   * Optional timezone and locale overrides. Each omitted field uses the managed
+   * proxy's configured geography when available for the session, otherwise the
+   * browser region default.
    */
   location?: BrowserLocationRequest;
 
@@ -2218,10 +2224,10 @@ export interface BrowserCreateParams {
    * 403 `insufficient_plan`. macOS browsers are headful and run only in `us-east`.
    * Requests can return 503 `platform_unavailable` when no macOS capacity is
    * configured. A macOS request that sets `headless: true`, `memory`, `gpu`,
-   * `video_memory`, `profile`, `fingerprint`, `bandwidth`,
-   * `standby_idle_timeout_seconds`, or a region other than `us-east` returns 400
-   * `unsupported_configuration`, listing those fields in `unsupported_fields`.
-   * Browser locale and timezone overrides do not change placement.
+   * `video_memory`, `fingerprint`, `bandwidth`, `standby_idle_timeout_seconds`, or a
+   * region other than `us-east` returns 400 `unsupported_configuration`, listing
+   * those fields in `unsupported_fields`. Browser locale and timezone overrides do
+   * not change placement.
    */
   platform?: BrowserPlatform;
 
@@ -2272,8 +2278,7 @@ export interface BrowserCreateParams {
 
   /**
    * Optional URL to open when the browser session is created. Navigation is
-   * best-effort, so navigation failures do not prevent the session from being
-   * created.
+   * best-effort and is attempted after any location settings are applied.
    */
   start_url?: string;
 
@@ -2500,13 +2505,9 @@ export interface BrowserUpdateParams {
   disable_default_proxy?: boolean;
 
   /**
-   * Session-only timezone and locale overrides. Omit the object or a field to leave
-   * it unchanged; set a string to override; set null to clear that field and use the
-   * browser region's default. A browser that cannot change location refuses the
-   * request before anything changes. The location applies after the request's other
-   * changes, and start_url opens once it has applied. If applying it fails, the
-   * other changes and the saved override remain and start_url does not open; retry
-   * the request to apply both.
+   * Omit a field to keep its override, set a string to replace it, or set `null` to
+   * clear it and use the session's proxy-derived value if available, otherwise the
+   * browser region default.
    */
   location?: BrowserLocationUpdateRequest;
 

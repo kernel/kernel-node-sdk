@@ -13,7 +13,7 @@ import { path } from '../../internal/utils/path';
 export class ExportDestinations extends APIResource {
   /**
    * Create a paused destination. Activate it with a status update once the
-   * destination test passes. Requires an active Enterprise plan.
+   * destination test passes. Requires an active paid plan.
    */
   create(
     body: ExportDestinationCreateParams,
@@ -30,8 +30,8 @@ export class ExportDestinations extends APIResource {
   }
 
   /**
-   * Apply a partial update to a destination. Requires an active Enterprise plan.
-   * Returns 409 when the destination was changed concurrently, because the merged
+   * Apply a partial update to a destination. Requires an active paid plan. Returns
+   * 409 when the destination was changed concurrently, because the merged
    * configuration this request validated is no longer the one that would be stored;
    * retry against fresh state. Pausing prevents new delivery attempts, but an S3
    * upload already in progress may complete after the response.
@@ -72,7 +72,7 @@ export class ExportDestinations extends APIResource {
   /**
    * Verify the destination is writable by assuming the configured role and uploading
    * a temporary probe object with the same request metadata as a real delivery.
-   * Requires an active Enterprise plan.
+   * Requires an active paid plan.
    */
   test(id: string, options?: RequestOptions): APIPromise<AuditLogExportDestinationTestResult> {
     return this._client.post(path`/audit-logs/export/destinations/${id}/test`, options);

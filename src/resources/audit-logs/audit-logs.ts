@@ -151,6 +151,96 @@ export interface AuditLogEntry {
    * ID of the authenticated user, if any.
    */
   user_id: string;
+
+  /**
+   * A committed change to a resource. A change made by Kernel support is its own
+   * record, with `auth_strategy` set to `kernel_staff`, `email` set to the display
+   * name `Kernel support`, and empty HTTP fields (method, path, route, domain,
+   * client_ip, user_agent). A change made through the API instead appears on the
+   * record of that request.
+   */
+  change?: AuditLogEntry.Change;
+}
+
+export namespace AuditLogEntry {
+  /**
+   * A committed change to a resource. A change made by Kernel support is its own
+   * record, with `auth_strategy` set to `kernel_staff`, `email` set to the display
+   * name `Kernel support`, and empty HTTP fields (method, path, route, domain,
+   * client_ip, user_agent). A change made through the API instead appears on the
+   * record of that request.
+   */
+  export interface Change {
+    action: 'create' | 'update' | 'delete';
+
+    /**
+     * ID of the changed resource.
+     */
+    resource_id: string;
+
+    /**
+     * Type of the changed resource.
+     */
+    resource_type: string;
+
+    /**
+     * Values of the resource fields that changed. Only fields that were set appear.
+     * Absent on the old side of a create and the new side of a delete.
+     */
+    new?: Change.New;
+
+    /**
+     * Values of the resource fields that changed. Only fields that were set appear.
+     * Absent on the old side of a create and the new side of a delete.
+     */
+    old?: Change.Old;
+  }
+
+  export namespace Change {
+    /**
+     * Values of the resource fields that changed. Only fields that were set appear.
+     * Absent on the old side of a create and the new side of a delete.
+     */
+    export interface New {
+      bucket?: string;
+
+      kms_key_id?: string;
+
+      prefix?: string;
+
+      project_ids?: Array<string>;
+
+      region?: string;
+
+      role_arn?: string;
+
+      scope?: string;
+
+      status?: string;
+    }
+
+    /**
+     * Values of the resource fields that changed. Only fields that were set appear.
+     * Absent on the old side of a create and the new side of a delete.
+     */
+    export interface Old {
+      bucket?: string;
+
+      kms_key_id?: string;
+
+      prefix?: string;
+
+      project_ids?: Array<string>;
+
+      region?: string;
+
+      role_arn?: string;
+
+      scope?: string;
+
+      status?: string;
+    }
+  }
 }
 
 export interface AuditLogListParams extends PageTokenPaginationParams {

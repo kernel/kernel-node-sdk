@@ -18,7 +18,12 @@ export class APIKeys extends APIResource {
    * actions and resources, and each statement may carry a `condition`. A `source_ip`
    * condition restricts the statement to requests whose client address falls inside
    * its CIDR networks, so a key limited to your egress IP ranges only works from
-   * your network, even if its secret leaks.
+   * your network, even if its secret leaks. When the organization enables the
+   * new-key source IP default, every personal key is instead restricted to the
+   * address the creation request came from: the created key carries that single
+   * network in `source_networks` and works only from it. The restriction is
+   * independent of the key's policy, applies whether or not the key carries one, and
+   * can be replaced or removed later with `source_networks` on the update endpoint.
    *
    * @example
    * ```ts
@@ -197,6 +202,13 @@ export interface APIKey {
    * Organization-owned service principal, when linked.
    */
   service_account_id?: string;
+
+  /**
+   * CIDR networks the key is restricted to; requests from outside them are rejected.
+   * Null means the key is not network restricted. Enforced apart from the key's
+   * policy, so it applies to ordinary keys and scoped keys alike.
+   */
+  source_networks?: Array<string> | null;
 }
 
 export namespace APIKey {
@@ -433,6 +445,13 @@ export interface APIKeyUpdateParams {
    * api_keys:set_policy on the key.
    */
   policy?: APIKeyUpdateParams.Policy;
+
+  /**
+   * CIDR networks that replace the key's network restriction. An empty array removes
+   * the restriction; an absent field leaves it unchanged. Requires
+   * api_keys:set_policy on the key.
+   */
+  source_networks?: Array<string>;
 }
 
 export namespace APIKeyUpdateParams {
@@ -560,6 +579,14 @@ export interface APIKeyListParams extends OffsetPaginationParams {
    * Sort direction for API keys.
    */
   sort_direction?: 'asc' | 'desc';
+
+  /**
+   * Return only keys restricted to source IP networks: keys that carry
+   * source_networks (the creation-time restriction), or keys whose policy conditions
+   * every statement on source_ip. false returns only keys usable from any network.
+   * Unset returns both, which is the behavior of every prior version.
+   */
+  source_ip_restricted?: boolean;
 
   /**
    * Filter API keys by status. "active" returns keys that are neither deleted nor
