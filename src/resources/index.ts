@@ -86,7 +86,7 @@ export {
   type BrowserReplParams,
   type BrowserSaveProfileParams,
   type ProfilesOffsetPagination,
-  type BrowserListResponsesOffsetPagination,
+  type BrowserListResponsesPageTokenPagination,
 } from './browsers/browsers';
 export {
   ConfigRegistry,
