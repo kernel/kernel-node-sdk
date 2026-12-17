@@ -326,8 +326,11 @@ import {
 import { Telemetry } from './resources/telemetry/telemetry';
 import {
   Vault,
+  VaultEcEncryptionKey,
   VaultEncryptionKey,
   VaultListParams,
+  VaultRetrieveEncryptionKeyParams,
+  VaultRsaEncryptionKey,
   VaultUpsertParams,
   Vaults,
   VaultsOffsetPagination,
@@ -1519,9 +1522,12 @@ export declare namespace Kernel {
   export {
     Vaults as Vaults,
     type Vault as Vault,
+    type VaultEcEncryptionKey as VaultEcEncryptionKey,
     type VaultEncryptionKey as VaultEncryptionKey,
+    type VaultRsaEncryptionKey as VaultRsaEncryptionKey,
     type VaultsOffsetPagination as VaultsOffsetPagination,
     type VaultListParams as VaultListParams,
+    type VaultRetrieveEncryptionKeyParams as VaultRetrieveEncryptionKeyParams,
     type VaultUpsertParams as VaultUpsertParams,
   };
 

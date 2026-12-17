@@ -72,6 +72,18 @@ describe('resource vaults', () => {
   });
 
   // Mock server tests are disabled
+  test.skip('retrieveEncryptionKey: request options and params are passed correctly', async () => {
+    // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
+    await expect(
+      client.vaults.retrieveEncryptionKey(
+        'id_or_name',
+        { alg: 'RSA-OAEP-256' },
+        { path: '/_stainless_unknown_path' },
+      ),
+    ).rejects.toThrow(Kernel.NotFoundError);
+  });
+
+  // Mock server tests are disabled
   test.skip('upsert: only required params', async () => {
     const responsePromise = client.vaults.upsert({ name: 'checkout' });
     const rawResponse = await responsePromise.asResponse();

@@ -107,8 +107,11 @@ export {
 export {
   Vaults,
   type Vault,
+  type VaultEcEncryptionKey,
   type VaultEncryptionKey,
+  type VaultRsaEncryptionKey,
   type VaultListParams,
+  type VaultRetrieveEncryptionKeyParams,
   type VaultUpsertParams,
   type VaultsOffsetPagination,
 } from './vaults';
