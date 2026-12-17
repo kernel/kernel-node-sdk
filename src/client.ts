@@ -231,7 +231,7 @@ import {
   BrowserFingerprint,
   BrowserListParams,
   BrowserListResponse,
-  BrowserListResponsesOffsetPagination,
+  BrowserListResponsesPageTokenPagination,
   BrowserLoadExtensionsParams,
   BrowserLocation,
   BrowserLocationRequest,
@@ -326,8 +326,11 @@ import {
 import { Telemetry } from './resources/telemetry/telemetry';
 import {
   Vault,
+  VaultEcEncryptionKey,
   VaultEncryptionKey,
   VaultListParams,
+  VaultRetrieveEncryptionKeyParams,
+  VaultRsaEncryptionKey,
   VaultUpsertParams,
   Vaults,
   VaultsOffsetPagination,
@@ -1409,7 +1412,7 @@ export declare namespace Kernel {
     type BrowserUpdateResponse as BrowserUpdateResponse,
     type BrowserListResponse as BrowserListResponse,
     type BrowserCurlResponse as BrowserCurlResponse,
-    type BrowserListResponsesOffsetPagination as BrowserListResponsesOffsetPagination,
+    type BrowserListResponsesPageTokenPagination as BrowserListResponsesPageTokenPagination,
     type BrowserCreateParams as BrowserCreateParams,
     type BrowserRetrieveParams as BrowserRetrieveParams,
     type BrowserUpdateParams as BrowserUpdateParams,
@@ -1519,9 +1522,12 @@ export declare namespace Kernel {
   export {
     Vaults as Vaults,
     type Vault as Vault,
+    type VaultEcEncryptionKey as VaultEcEncryptionKey,
     type VaultEncryptionKey as VaultEncryptionKey,
+    type VaultRsaEncryptionKey as VaultRsaEncryptionKey,
     type VaultsOffsetPagination as VaultsOffsetPagination,
     type VaultListParams as VaultListParams,
+    type VaultRetrieveEncryptionKeyParams as VaultRetrieveEncryptionKeyParams,
     type VaultUpsertParams as VaultUpsertParams,
   };
 

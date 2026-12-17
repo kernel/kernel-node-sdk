@@ -163,6 +163,7 @@ describe('resource browsers', () => {
           include_deleted: true,
           limit: 1,
           offset: 0,
+          page_token: 'page_token',
           query: 'query',
           region: 'us-east',
           status: 'active',

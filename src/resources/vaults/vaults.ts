@@ -179,12 +179,17 @@ export class Vaults extends APIResource {
    *
    * @example
    * ```ts
-   * const vaultEncryptionKey =
-   *   await client.vaults.retrieveEncryptionKey('id_or_name');
+   * const vaultEncryptionKey = await client.vaults.retrieveEncryptionKey('my-vault', {
+   *   alg: 'RSA-OAEP-256',
+   * });
    * ```
    */
-  retrieveEncryptionKey(idOrName: string, options?: RequestOptions): APIPromise<VaultEncryptionKey> {
-    return this._client.get(path`/vaults/${idOrName}/encryption_key`, options);
+  retrieveEncryptionKey(
+    idOrName: string,
+    query: VaultRetrieveEncryptionKeyParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<VaultEncryptionKey> {
+    return this._client.get(path`/vaults/${idOrName}/encryption_key`, { query, ...options });
   }
 
   /**
@@ -219,16 +224,7 @@ export interface Vault {
   updated_at: string;
 }
 
-/**
- * Public key for encrypted_value on credential fields. Use this only if you run
- * your own credential collection web app and want values encrypted in the browser,
- * sent to your backend still encrypted, and forwarded to Kernel's API still
- * encrypted. In every other case, including server-side code that already holds
- * the plaintext, use value. Each vault has its own key; a value encrypted for one
- * vault is rejected by every other vault. The key is created on first request and
- * stays the same for the vault's lifetime, so it may be cached.
- */
-export interface VaultEncryptionKey {
+export interface VaultEcEncryptionKey {
   /**
    * JWE key management algorithm.
    */
@@ -242,7 +238,7 @@ export interface VaultEncryptionKey {
   /**
    * P-256 public key in JWK form.
    */
-  jwk: VaultEncryptionKey.Jwk;
+  jwk: VaultEcEncryptionKey.Jwk;
 
   /**
    * Key ID. Set it as the kid protected header of every encrypted_value.
@@ -250,7 +246,7 @@ export interface VaultEncryptionKey {
   kid: string;
 }
 
-export namespace VaultEncryptionKey {
+export namespace VaultEcEncryptionKey {
   /**
    * P-256 public key in JWK form.
    */
@@ -271,11 +267,66 @@ export namespace VaultEncryptionKey {
   }
 }
 
+/**
+ * Public key for browser-encrypted credential fields. Cache by vault and algorithm
+ * for the lifetime of the vault. Use the returned kid, alg, and enc in the
+ * protected header of each encrypted_value.
+ */
+export type VaultEncryptionKey = VaultEcEncryptionKey | VaultRsaEncryptionKey;
+
+export interface VaultRsaEncryptionKey {
+  /**
+   * JWE key management algorithm.
+   */
+  alg: 'RSA-OAEP-256';
+
+  /**
+   * JWE content encryption algorithm.
+   */
+  enc: 'A256GCM';
+
+  /**
+   * RSA public key in JWK form.
+   */
+  jwk: VaultRsaEncryptionKey.Jwk;
+
+  /**
+   * Key ID. Set it as the kid protected header of every encrypted_value.
+   */
+  kid: string;
+}
+
+export namespace VaultRsaEncryptionKey {
+  /**
+   * RSA public key in JWK form.
+   */
+  export interface Jwk {
+    /**
+     * Base64url-encoded public exponent.
+     */
+    e: string;
+
+    kty: 'RSA';
+
+    /**
+     * Base64url-encoded modulus.
+     */
+    n: string;
+  }
+}
+
 export interface VaultListParams extends OffsetPaginationParams {
   /**
    * Case-insensitive substring match against vault name. IDs match by exact value.
    */
   query?: string;
+}
+
+export interface VaultRetrieveEncryptionKeyParams {
+  /**
+   * Request RSA-OAEP-256 for browser-encrypted credential values.
+   */
+  alg?: 'ECDH-ES' | 'RSA-OAEP-256';
 }
 
 export interface VaultUpsertParams {
@@ -290,9 +341,12 @@ Vaults.Items = Items;
 export declare namespace Vaults {
   export {
     type Vault as Vault,
+    type VaultEcEncryptionKey as VaultEcEncryptionKey,
     type VaultEncryptionKey as VaultEncryptionKey,
+    type VaultRsaEncryptionKey as VaultRsaEncryptionKey,
     type VaultsOffsetPagination as VaultsOffsetPagination,
     type VaultListParams as VaultListParams,
+    type VaultRetrieveEncryptionKeyParams as VaultRetrieveEncryptionKeyParams,
     type VaultUpsertParams as VaultUpsertParams,
   };
 

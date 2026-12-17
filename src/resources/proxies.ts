@@ -1107,8 +1107,8 @@ export interface ProxyListParams extends PageTokenPaginationParams {
   name?: string;
 
   /**
-   * Offset the number of proxies to return. Ignored when page_token is set. Prefer
-   * page_token for paging through results.
+   * Deprecated: Use page_token instead. Offset the number of proxies to return.
+   * Ignored when page_token is set.
    */
   offset?: number;
 

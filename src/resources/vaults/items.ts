@@ -1191,13 +1191,14 @@ export interface CredentialVaultFieldInput {
    * browser, sent to your backend still encrypted, and forwarded to Kernel's API
    * still encrypted. In every other case, including server-side code that already
    * holds the plaintext, use value. The field's value encrypted client-side as a
-   * compact JWE with alg ECDH-ES and enc A256GCM to the key from GET
-   * /vaults/{id_or_name}/encryption_key, with that key's kid in the protected
-   * header. Compression is not supported. The decrypted value follows the same rules
-   * as value, including that an empty string clears the field on update. A kid that
-   * is not this vault's key returns 400 encryption_key_mismatch; fetch the key again
-   * and re-encrypt. Other malformed or undecryptable values return 400
-   * invalid_request. The whole request body is limited to 128 KiB.
+   * compact JWE to the key from GET
+   * /vaults/{id_or_name}/encryption_key?alg=RSA-OAEP-256, with the returned kid, alg
+   * and enc in the protected header. Compression is not supported. The decrypted
+   * value follows the same rules as value, including that an empty string clears the
+   * field on update. A kid that is not this vault's key returns 400
+   * encryption_key_mismatch; fetch the key again and re-encrypt. Other malformed or
+   * undecryptable values return 400 invalid_request. The whole request body is
+   * limited to 128 KiB.
    */
   encrypted_value?: string;
 
@@ -1274,13 +1275,14 @@ export interface CredentialVaultFieldUpdate {
    * browser, sent to your backend still encrypted, and forwarded to Kernel's API
    * still encrypted. In every other case, including server-side code that already
    * holds the plaintext, use value. The field's value encrypted client-side as a
-   * compact JWE with alg ECDH-ES and enc A256GCM to the key from GET
-   * /vaults/{id_or_name}/encryption_key, with that key's kid in the protected
-   * header. Compression is not supported. The decrypted value follows the same rules
-   * as value, including that an empty string clears the field on update. A kid that
-   * is not this vault's key returns 400 encryption_key_mismatch; fetch the key again
-   * and re-encrypt. Other malformed or undecryptable values return 400
-   * invalid_request. The whole request body is limited to 128 KiB.
+   * compact JWE to the key from GET
+   * /vaults/{id_or_name}/encryption_key?alg=RSA-OAEP-256, with the returned kid, alg
+   * and enc in the protected header. Compression is not supported. The decrypted
+   * value follows the same rules as value, including that an empty string clears the
+   * field on update. A kid that is not this vault's key returns 400
+   * encryption_key_mismatch; fetch the key again and re-encrypt. Other malformed or
+   * undecryptable values return 400 invalid_request. The whole request body is
+   * limited to 128 KiB.
    */
   encrypted_value?: string;
 

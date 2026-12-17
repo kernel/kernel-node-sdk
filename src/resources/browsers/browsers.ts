@@ -159,7 +159,12 @@ import {
   WebmcpListToolsParams,
 } from './webmcp/webmcp';
 import { APIPromise } from '../../core/api-promise';
-import { OffsetPagination, type OffsetPaginationParams, PagePromise } from '../../core/pagination';
+import {
+  OffsetPagination,
+  PagePromise,
+  PageTokenPagination,
+  type PageTokenPaginationParams,
+} from '../../core/pagination';
 import { type Uploadable } from '../../core/uploads';
 import { buildHeaders } from '../../internal/headers';
 import { RequestOptions } from '../../internal/request-options';
@@ -257,8 +262,11 @@ export class Browsers extends APIResource {
   list(
     query: BrowserListParams | null | undefined = {},
     options?: RequestOptions,
-  ): PagePromise<BrowserListResponsesOffsetPagination, BrowserListResponse> {
-    return this._client.getAPIList('/browsers', OffsetPagination<BrowserListResponse>, { query, ...options });
+  ): PagePromise<BrowserListResponsesPageTokenPagination, BrowserListResponse> {
+    return this._client.getAPIList('/browsers', PageTokenPagination<BrowserListResponse>, {
+      query,
+      ...options,
+    });
   }
 
   /**
@@ -415,7 +423,7 @@ export class Browsers extends APIResource {
   }
 }
 
-export type BrowserListResponsesOffsetPagination = OffsetPagination<BrowserListResponse>;
+export type BrowserListResponsesPageTokenPagination = PageTokenPagination<BrowserListResponse>;
 
 export type ProfilesOffsetPagination = OffsetPagination<Profile>;
 
@@ -2706,12 +2714,18 @@ export namespace BrowserUpdateParams {
   }
 }
 
-export interface BrowserListParams extends OffsetPaginationParams {
+export interface BrowserListParams extends PageTokenPaginationParams {
   /**
    * Deprecated: Use status=all instead. When true, includes soft-deleted browser
    * sessions in the results alongside active sessions.
    */
   include_deleted?: boolean;
+
+  /**
+   * Deprecated: Use page_token instead. Number of results to skip. Defaults to 0.
+   * Ignored when page_token is set.
+   */
+  offset?: number;
 
   /**
    * Search browsers by name, session ID, profile name or ID, proxy ID, or pool name.
@@ -2878,7 +2892,7 @@ export declare namespace Browsers {
     type BrowserUpdateResponse as BrowserUpdateResponse,
     type BrowserListResponse as BrowserListResponse,
     type BrowserCurlResponse as BrowserCurlResponse,
-    type BrowserListResponsesOffsetPagination as BrowserListResponsesOffsetPagination,
+    type BrowserListResponsesPageTokenPagination as BrowserListResponsesPageTokenPagination,
     type BrowserCreateParams as BrowserCreateParams,
     type BrowserRetrieveParams as BrowserRetrieveParams,
     type BrowserUpdateParams as BrowserUpdateParams,
