@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.165.0](https://github.com/kernel/kernel-node-sdk/compare/v0.164.0...v0.165.0) (2026-12-18)
+
+
+### Features
+
+* Allow read-only macOS live view on supported images ([e1e5078](https://github.com/kernel/kernel-node-sdk/commit/e1e5078c37df7f5eb12de6bd8a08a2ccb6c1a46a))
+* Gate new managed auth connections behind the create flag ([dada512](https://github.com/kernel/kernel-node-sdk/commit/dada512a4c7e1af4f68bab9d8bc14b20cec22fd5))
+
 ## [0.164.0](https://github.com/kernel/kernel-node-sdk/compare/v0.163.0...v0.164.0) (2026-12-17)
 
 
