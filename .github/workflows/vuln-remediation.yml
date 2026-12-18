@@ -14,4 +14,6 @@ permissions:
 jobs:
   remediate:
     uses: kernel/security-workflows/.github/workflows/vuln-remediation.yml@main
+    with:
+      admin-app-client-id: ${{ vars.ADMIN_APP_CLIENT_ID }}
     secrets: inherit
