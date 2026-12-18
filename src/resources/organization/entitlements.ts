@@ -52,6 +52,12 @@ export namespace OrgEntitlements {
 
     managed_auth: Features.ManagedAuth;
 
+    /**
+     * Whether the organization can create managed auth connections, using the same
+     * access check as POST /auth/connections.
+     */
+    managed_auth_create: Features.ManagedAuthCreate;
+
     managed_proxies: Features.ManagedProxies;
 
     profiles: Features.Profiles;
@@ -166,6 +172,17 @@ export namespace OrgEntitlements {
        * unlimited.
        */
       max_connections: number | null;
+    }
+
+    /**
+     * Whether the organization can create managed auth connections, using the same
+     * access check as POST /auth/connections.
+     */
+    export interface ManagedAuthCreate {
+      /**
+       * Whether the organization is entitled to use this feature.
+       */
+      enabled: boolean;
     }
 
     export interface ManagedProxies {
