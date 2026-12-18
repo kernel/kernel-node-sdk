@@ -55,6 +55,9 @@ jobs:
   # Every secret a job references stays readable in runner memory for the whole
   # job, so the API read token is minted here and generate only gets model keys.
   context:
+    permissions:
+      contents: read
+      id-token: write
     needs: sdk-version
     if: needs.sdk-version.outputs.version != ''
     runs-on: ubuntu-latest
@@ -156,10 +159,9 @@ jobs:
       - name: Generate API read token
         if: steps.prepare.outputs.update == 'true'
         id: api-read-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: ${{ secrets.ADMIN_APP_ID }}
-          private-key: ${{ secrets.ADMIN_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.ADMIN_APP_CLIENT_ID }}
           owner: kernel
           repositories: kernel
           permission-contents: read
@@ -410,6 +412,9 @@ jobs:
           retention-days: 7
 
   publish:
+    permissions:
+      contents: read
+      id-token: write
     needs: [sdk-version, generate]
     if: needs.generate.outputs.changed == 'true'
     runs-on: ubuntu-latest
@@ -472,10 +477,9 @@ jobs:
 
       - name: Generate MCP repository token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: ${{ secrets.ADMIN_APP_ID }}
-          private-key: ${{ secrets.ADMIN_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.ADMIN_APP_CLIENT_ID }}
           owner: kernel
           repositories: kernel-mcp-server
           permission-contents: write
