@@ -434,16 +434,17 @@ export interface ArmPasskeyVaultItemOperationRequest {
  * merchant origin. Once approval has been requested, browser_id and page_url are
  * ignored and authorize only re-checks the request. Browser and checkout
  * inspection errors occur before any provider request and can be retried once the
- * browser is on the checkout page. Kernel and VGS cards accept browser_id but not
- * page_url: browser_id names the browser that will pay, which must have this vault
- * attached. Authorize does not need card-form fields or selectors. For Kernel
- * cards whose cardholder enters a fresh CVC on an encrypting card form, and for
- * VGS cards whose browser egress chains through its proxy, Kernel tries to route
- * that browser through the card vault's proxy as soon as the card is ready, so
- * when possible authorize and retrieve the card until fill is advertised before
- * opening the payment step, or reload/re-enter the payment step once fill is
- * advertised if it was already open. Other cards, non-chaining VGS browsers, and
- * any card whose early routing fails are routed at their first fill.
+ * browser is on the checkout page. Kernel and VGS cards require browser_id on
+ * initial authorization and do not accept page_url: browser_id names the browser
+ * that will pay, which must have this vault attached. Authorize does not need
+ * card-form fields or selectors. For Kernel cards whose cardholder enters a fresh
+ * CVC on an encrypting card form, and for VGS cards whose browser egress chains
+ * through its proxy, Kernel tries to route that browser through the card vault's
+ * proxy as soon as the card is ready, so when possible authorize and retrieve the
+ * card until fill is advertised before opening the payment step, or
+ * reload/re-enter the payment step once fill is advertised if it was already open.
+ * Other cards, non-chaining VGS browsers, and any card whose early routing fails
+ * are routed at their first fill.
  */
 export interface AuthorizeVaultItemOperationRequest {
   type: 'authorize';
@@ -1600,7 +1601,8 @@ export interface DisarmPasskeyVaultItemOperationRequest {
  * trigger site behavior. It is not atomic: completed steps are not rolled back.
  * Fill does not consume the item, so a failed or indeterminate fill is safe to
  * retry. A retry right after an indeterminate fill may wait up to 15 seconds for
- * the earlier attempt's browser lock to expire.
+ * the earlier attempt's browser lock to expire, and can still get a 409 conflict
+ * for up to a minute while the browser's host finishes it.
  *
  * Secret values are never returned or included in operation logs, traces, audit
  * events, or error details. This does not prevent an agent with unrestricted
@@ -1646,7 +1648,7 @@ export interface FillVaultItemOperationResult {
   /**
    * One result per request binding, in request order; empty when the fill used no
    * bindings. After the first failed or unknown field, all remaining fields are
-   * not_attempted.
+   * not_attempted. If the whole result is lost, every field is unknown.
    */
   fields: Array<VaultFillFieldResult>;
 
