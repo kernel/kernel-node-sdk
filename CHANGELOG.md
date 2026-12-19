@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.166.0](https://github.com/kernel/kernel-node-sdk/compare/v0.165.0...v0.166.0) (2026-12-19)
+
+
+### Features
+
+* chore(stlc): seal custom-code tracking files ([2d76964](https://github.com/kernel/kernel-node-sdk/commit/2d7696427956eef95f30a18b07e171ec33a5ef6f))
+* Run vault fill CDP keystroke loop in metro-api ([4b8564d](https://github.com/kernel/kernel-node-sdk/commit/4b8564dbd9934777735a757698b76af776e0c29c))
+
 ## [0.165.0](https://github.com/kernel/kernel-node-sdk/compare/v0.164.0...v0.165.0) (2026-12-18)
 
 
