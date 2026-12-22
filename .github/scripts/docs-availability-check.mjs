@@ -42,8 +42,12 @@ for (const file of sources) {
   const source = readFileSync(join(sdk, file), 'utf8');
   for (const name of names(source)) sdkNames.set(...name);
   let resource = '';
-  const declarations = /(?:\/\*\*((?:(?!\*\/)[^])*)\*\/\s*)?^ *(export class )?(\w+)(\??:|\(| extends)/gm;
-  for (const [, comment = '', isClass, name, kind] of source.matchAll(declarations)) {
+  const declarations =
+    /(?:\/\*\*((?:(?!\*\/)[^])*)\*\/\s*)?^ *(export class |async )?(\w+)(\??:|\(| extends)/gm;
+  for (const [, comment = '', prefix, word, kind] of source.matchAll(declarations)) {
+    const isClass = prefix === 'export class ';
+    // The client exposes SearchResource as client.search.
+    const name = isClass ? word.replace(/(?<=\w)Resource$/, '') : word;
     if (isClass) resource = name;
     const declared = kind === '(' ? `${resource}.${name}` : name;
     if (kind === '(') sdkNames.set(normalize(declared), declared);
@@ -57,21 +61,25 @@ const mainLines = new Map();
 for (const path of git('ls-tree', '-r', '-z', '--name-only', main).split('\0')) {
   if (!path.endsWith('.mdx')) continue;
   const text = git('show', `${main}:${path}`);
-  mainLines.set(path, new Set(text.split('\n')));
+  mainLines.set(path, text.split('\n'));
   if (LIMITED_PAGE.test(text)) continue;
   for (const line of text.split('\n')) {
     if (LIMITED.test(line) || UNSUPPORTED.test(line)) continue;
     for (const name of names(line).keys()) if (!isLimited(name)) confirmed.add(name);
   }
 }
+const onMain = new Set([...mainLines.values()].flat());
 for (const entry of git('log', '--no-merges', '--format=%H %ae', `${main}..HEAD`).split('\n')) {
   const [sha, email] = entry.split(' ');
   if (!sha || email === BOT) continue;
+  const added = new Map();
   const diff = git('show', '--format=', '--unified=0', sha, '--', '*.mdx');
-  const side = (pattern) => names((diff.match(pattern) ?? []).join('\n'));
-  // Editing a line that already had a name doesn't confirm it.
-  const removed = side(/^-(?!--).*/gm);
-  for (const name of side(/^\+(?!\+\+).*/gm).keys()) if (!removed.has(name)) confirmed.add(name);
+  for (const [, sign, line] of diff.matchAll(/^([+-])(?!\+\+ |-- )(.*)/gm)) {
+    // Editing a line that only the update branch has doesn't confirm its names.
+    if (sign === '-' && onMain.has(line)) continue;
+    for (const name of names(line).keys()) added.set(name, (added.get(name) ?? 0) + (sign === '+' ? 1 : -1));
+  }
+  for (const [name, lines] of added) if (lines > 0) confirmed.add(name);
 }
 
 const problems = new Set();
@@ -79,8 +87,13 @@ const changed = git('diff', '--name-only', '--no-renames', '-z', main, '--', '*.
 const untracked = git('ls-files', '--others', '--exclude-standard', '-z', '--', '*.mdx');
 for (const path of `${changed}${untracked}`.split('\0').filter(Boolean)) {
   if (!existsSync(path)) continue;
+  // Each line on main accounts for one line here, so moving it passes and copying it doesn't.
+  const unchanged = new Map();
+  for (const line of mainLines.get(path) ?? []) unchanged.set(line, (unchanged.get(line) ?? 0) + 1);
   for (const line of readFileSync(path, 'utf8').split('\n')) {
-    if (mainLines.get(path)?.has(line)) continue;
+    const left = unchanged.get(line) ?? 0;
+    unchanged.set(line, left - 1);
+    if (left > 0) continue;
     for (const [name, written] of names(line)) {
       if (sdkNames.has(name) && !confirmed.has(name)) problems.add(`${path}: ${written}`);
     }

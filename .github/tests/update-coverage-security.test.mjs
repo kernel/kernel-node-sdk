@@ -727,9 +727,11 @@ test('update-docs.yml: docs only gain API names that people have documented as a
   pause(id: string) {}
   /** Lists widgets. Available only to organizations with an allocation. */
   list() {}
+  /** Waits for a widget. Available only to organizations with an allocation. */
+  async waitForReady(id: string) {}
 }
 /** Gizmos are in beta. */
-export class Gizmos extends APIResource {
+export class GizmosResource extends APIResource {
   list() {}
 }
 export interface WidgetCreateParams {
@@ -747,7 +749,8 @@ export interface WidgetCreateParams {
 }
 `,
     );
-    const base = 'Call `widgets.create()`, `widgets.list()` or `gizmos.list()`.\nRead `pin_address`.\n';
+    const base =
+      'Call `widgets.create()`, `widgets.list()`, `widgets.waitForReady()` or `gizmos.list()`.\nRead `pin_address`.\n';
     write('docs/widgets.mdx', `${base}Set \`max_size\` to at most 10.\n`);
     write('docs/other.mdx', "Other widgets don't support `idle_timeout`.\n");
     write('docs/colors.mdx', 'Color schemes are in closed beta.\n\nSet `color_scheme` to choose one.\n');
@@ -785,6 +788,8 @@ export interface WidgetCreateParams {
     assert.deepEqual(adding('Set `pin_address`.'), ['pin_address']);
     assert.deepEqual(adding('Then call `widgets.list()`.'), ['widgets.list']);
     assert.deepEqual(adding('Then call `gizmos.list()`.'), ['gizmos.list']);
+    assert.deepEqual(adding('Then call `widgets.waitForReady()`.'), ['widgets.waitForReady']);
+    assert.deepEqual(adding('Read `pin_address`.'), ['pin_address']);
     // Turning a mention into instructions doesn't pass because the name was there.
     write('docs/other.mdx', 'Set `idle_timeout` on other widgets.\n');
     assert.deepEqual(adding(''), ['idle_timeout']);
@@ -807,6 +812,11 @@ export interface WidgetCreateParams {
     commit('t@example.com');
     assert.deepEqual(check(), []);
     assert.deepEqual(adding('Set `auto_start` and `idle_timeout`.'), ['idle_timeout']);
+    // So does a person turning a mention on main into instructions.
+    git('reset', '-q', '--hard', main);
+    write('docs/other.mdx', 'Set `idle_timeout` on other widgets.\n');
+    commit('t@example.com');
+    assert.deepEqual(check(), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
