@@ -696,3 +696,94 @@ test('update-docs.yml: publish runs after every successful generate', () => {
   ).stdout;
   assert.equal(disallowed, '.docs/audited-node-sdk-version\0');
 });
+
+test('update-docs.yml: docs only gain API names that people have documented as available', () => {
+  const docs = load('update-docs.yml');
+  const script = new URL('../scripts/docs-availability-check.mjs', import.meta.url).pathname;
+  const verify = docs.step('generate', 'Verify docs changes');
+  assert.match(verify, /\n          node \.\.\/\.github\/scripts\/docs-availability-check\.mjs \.\.\/sdk\n/);
+  assert.match(verify, /grep -qx '## Availability not confirmed'/);
+  const prompt = readFileSync(new URL('../prompts/update-docs.md', import.meta.url), 'utf8');
+  assert.match(prompt, /`node \.\.\/\.github\/scripts\/docs-availability-check\.mjs \.\.\/sdk`/);
+  assert.match(prompt, /`## Availability not confirmed`/);
+
+  const dir = mkdtempSync(join(tmpdir(), 'availability-'));
+  try {
+    const docsDir = join(dir, 'docs');
+    const write = (file, content) => {
+      mkdirSync(join(dir, file, '..'), { recursive: true });
+      writeFileSync(join(dir, file), content);
+    };
+    const git = (...args) => execFileSync('git', args, { cwd: docsDir, encoding: 'utf8' }).trim();
+    const commit = (email) => {
+      git('add', '-A');
+      git('-c', 'user.name=t', '-c', `user.email=${email}`, 'commit', '-qm', 'docs');
+      return git('rev-parse', 'HEAD');
+    };
+    write(
+      'sdk/src/resources/widgets.ts',
+      `export interface WidgetCreateParams {
+  max_size?: number;
+  auto_start?: boolean;
+  /** Returns 409 \`widget_paused\` when paused. */
+  idle_timeout?: number;
+  mode?: 'plain' | 'turbo';
+  /**
+   * Pins the widget. Available only to
+   * organizations with an allocation.
+   */
+  pin_address?: string;
+  color_scheme?: string;
+}
+`,
+    );
+    write('docs/widgets.mdx', 'Set `max_size` to at most 10. Read `pin_address`.\n');
+    write('docs/other.mdx', "Other widgets don't support `idle_timeout`.\n");
+    write('docs/colors.mdx', 'Color schemes are in closed beta.\n\nSet `color_scheme` to choose one.\n');
+    git('init', '-q', '-b', 'main');
+    const main = commit('t@example.com');
+
+    const check = (change) => {
+      if (change !== undefined) write('docs/widgets.mdx', change);
+      const result = spawnSync('node', [script, '../sdk'], {
+        cwd: docsDir,
+        encoding: 'utf8',
+        env: { ...process.env, MAIN_SHA: main },
+      });
+      const reported = [...result.stderr.matchAll(/^[\w-]+\.mdx: (\w+)$/gm)].map((match) => match[1]);
+      assert.equal(result.status, reported.length > 0 ? 1 : 0, result.stderr);
+      return reported;
+    };
+    const base = 'Set `max_size` to at most 10. Read `pin_address`.\n';
+
+    assert.deepEqual(check(), []);
+    // Corrections to documented names pass, in any SDK's casing. So do names outside the SDK.
+    assert.deepEqual(check('Set `MaxSize` to at most 20 with `my_helper`. Read `pin_address`.\n'), []);
+    // The SDK having a name, or saying nothing about its availability, isn't proof.
+    assert.deepEqual(check(`${base}Set \`auto_start\`.\n`), ['auto_start']);
+    assert.deepEqual(check(`${base}Set \`AutoStart\`.\n`), ['auto_start']);
+    assert.deepEqual(check(`${base}Expect \`409 widget_paused\`.\n`), ['widget_paused']);
+    assert.deepEqual(check(`${base}Set \`mode: 'turbo'\`.\n`), ['mode', 'turbo']);
+    // Nor is a mention that says it isn't supported, or a page about a beta.
+    assert.deepEqual(check(`${base}Set \`idle_timeout\`.\n`), ['idle_timeout']);
+    assert.deepEqual(check(`${base}Set \`color_scheme\`.\n`), ['color_scheme']);
+    // A name the SDK describes as limited can stay where it is but not spread.
+    assert.deepEqual(check(`${base}Set \`pin_address\`.\n`), ['pin_address']);
+    // New pages are checked too.
+    write('docs/new.mdx', 'Set `auto_start`.\n');
+    assert.deepEqual(check(base), ['auto_start']);
+    rmSync(join(docsDir, 'new.mdx'));
+
+    // Names already on the update branch need proof unless a person added them.
+    check(`${base}Set \`auto_start\`.\n`);
+    commit('260533166+kernel-internal[bot]@users.noreply.github.com');
+    assert.deepEqual(check(), ['auto_start']);
+    git('reset', '-q', '--hard', main);
+    check(`${base}Set \`auto_start\`.\n`);
+    commit('t@example.com');
+    assert.deepEqual(check(), []);
+    assert.deepEqual(check(`${base}Set \`auto_start\` and \`idle_timeout\`.\n`), ['idle_timeout']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

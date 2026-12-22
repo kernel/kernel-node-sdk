@@ -54,6 +54,29 @@ have. Use the spec only for the meaning of things the SDK has: limits, defaults,
 units, accepted values, and caveats. Do not document operations marked `x-hidden` or
 `x-stainless-skip` in the spec, even if an SDK exposes them.
 
+## Only document generally available features
+
+The SDK ships features before they are generally available and usually doesn't say so.
+A release, an SDK changelog entry, an open docs PR, or a spec description without a
+restriction is not proof. Treat a feature as generally available only when people have
+documented it:
+
+- a page or `changelog.mdx` entry at `$MAIN_SHA` tells readers how to use it, without
+  calling it beta, preview, or limited to some organizations; or
+- a commit a person pushed to this branch documents it.
+
+A new parameter, accepted value, error code, or behavior on an existing method is a
+feature too, even when the method is documented. Correcting what the docs already say
+about a confirmed feature, such as a changed limit or default, needs no other proof.
+
+When you can't tell, leave the feature out of the docs, including indirect mentions, and
+list it in the report for a person to decide.
+
+`node ../.github/scripts/docs-availability-check.mjs ../sdk` reports API names your
+changes add without that proof. Run it before you finish and remove what it reports; do
+not reword text to get past it. The workflow runs it again and publishes nothing if it
+fails. It only sees names, so apply the rule yourself to behavior described in prose.
+
 ## Audit
 
 1. Enumerate the user-facing changes in the SDK diff: removed or renamed methods and
@@ -98,6 +121,11 @@ diff. Use concise sections:
 - Pages changed, with the SDK release and the method, parameter, or spec change each
   change follows.
 - Missing coverage: new capabilities with no guide coverage, for a person to decide on.
+- `## Availability not confirmed`, with exactly that heading: each feature you left out
+  because you couldn't confirm it is generally available, the page it affects, and the
+  change you would make. Write "None." if there are none. Use only names from the
+  published SDK, and say only that availability isn't confirmed: don't guess why, and
+  don't mention feature flags, rollouts, or anything that appears only in the spec.
 - Languages left unchanged because an SDK lacks the method.
 - Any validation limitations.
 

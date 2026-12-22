@@ -436,6 +436,11 @@ jobs:
           test -s "$RUNNER_TEMP/docs-update-report.md"
           # No-op runs open no PR, so their missing-coverage notes live here.
           cat "$RUNNER_TEMP/docs-update-report.md" >> "$GITHUB_STEP_SUMMARY"
+          node ../.github/scripts/docs-availability-check.mjs ../sdk
+          if ! grep -qx '## Availability not confirmed' "$RUNNER_TEMP/docs-update-report.md"; then
+            echo "::error::The report is missing its \"Availability not confirmed\" section."
+            exit 1
+          fi
           jq empty docs.json
           mint broken-links
           git diff --cached --check
