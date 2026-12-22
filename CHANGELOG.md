@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.166.0](https://github.com/kernel/kernel-node-sdk/compare/v0.165.0...v0.166.0) (2026-12-22)
+
+
+### Features
+
+* Support HPKE with ML-KEM-768 for browser-encrypted vault credentials ([9c0ea1c](https://github.com/kernel/kernel-node-sdk/commit/9c0ea1c136680451ae25a4742b03769d9ee10d85))
+* Add origin_stream_reset to proxy error codes and clarify browser_id requirements for initial card authorization ([2d76964](https://github.com/kernel/kernel-node-sdk/commit/2d7696427956eef95f30a18b07e171ec33a5ef6f))
+* Document 409 conflicts on vault fill retries and unknown field outcomes ([4b8564d](https://github.com/kernel/kernel-node-sdk/commit/4b8564dbd9934777735a757698b76af776e0c29c))
+* Describe browser fingerprint overrides as a beta feature ([a0d0ca5](https://github.com/kernel/kernel-node-sdk/commit/a0d0ca53454f1dbe958466159ac68acba649ddcf))
+
 ## [0.165.0](https://github.com/kernel/kernel-node-sdk/compare/v0.164.0...v0.165.0) (2026-12-18)
 
 

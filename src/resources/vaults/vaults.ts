@@ -269,10 +269,49 @@ export namespace VaultEcEncryptionKey {
 
 /**
  * Public key for browser-encrypted credential fields. Cache by vault and algorithm
- * for the lifetime of the vault. Use the returned kid, alg, and enc in the
- * protected header of each encrypted_value.
+ * for the lifetime of the vault. Use the response matching the requested
+ * algorithm. HPKE uses a versioned envelope instead of compact JWE.
  */
-export type VaultEncryptionKey = VaultEcEncryptionKey | VaultRsaEncryptionKey;
+export type VaultEncryptionKey = VaultEcEncryptionKey | VaultRsaEncryptionKey | VaultHpkeEncryptionKey;
+
+/**
+ * Outside JOSE, use HPKE base mode with ML-KEM-768, HKDF-SHA256 and AES-256-GCM.
+ * Use a fresh sender per field, empty AAD and UTF-8 info
+ * "kernel.vault.credential.hpke-v1." followed by kid. Send hpke-v1.<kid>.<payload>
+ * as encrypted_value, where payload is unpadded base64url of the 1088-byte
+ * encapsulation followed by the ciphertext including its tag.
+ */
+export interface VaultHpkeEncryptionKey {
+  alg: 'HPKE-ML-KEM-768';
+
+  enc: 'A256GCM';
+
+  /**
+   * ML-KEM-768 encapsulation key in the AKP format supported by hpke-js.
+   */
+  jwk: VaultHpkeEncryptionKey.Jwk;
+
+  /**
+   * Vault key ID used in the HPKE envelope and info.
+   */
+  kid: string;
+}
+
+export namespace VaultHpkeEncryptionKey {
+  /**
+   * ML-KEM-768 encapsulation key in the AKP format supported by hpke-js.
+   */
+  export interface Jwk {
+    alg: 'ML-KEM-768';
+
+    kty: 'AKP';
+
+    /**
+     * Unpadded base64url of the 1184-byte public key.
+     */
+    pub: string;
+  }
+}
 
 export interface VaultRsaEncryptionKey {
   /**
@@ -324,9 +363,10 @@ export interface VaultListParams extends OffsetPaginationParams {
 
 export interface VaultRetrieveEncryptionKeyParams {
   /**
-   * Request RSA-OAEP-256 for browser-encrypted credential values.
+   * Request RSA-OAEP-256 for compact JWE or HPKE-ML-KEM-768 for the hpke-v1
+   * envelope.
    */
-  alg?: 'ECDH-ES' | 'RSA-OAEP-256';
+  alg?: 'ECDH-ES' | 'RSA-OAEP-256' | 'HPKE-ML-KEM-768';
 }
 
 export interface VaultUpsertParams {
@@ -343,6 +383,7 @@ export declare namespace Vaults {
     type Vault as Vault,
     type VaultEcEncryptionKey as VaultEcEncryptionKey,
     type VaultEncryptionKey as VaultEncryptionKey,
+    type VaultHpkeEncryptionKey as VaultHpkeEncryptionKey,
     type VaultRsaEncryptionKey as VaultRsaEncryptionKey,
     type VaultsOffsetPagination as VaultsOffsetPagination,
     type VaultListParams as VaultListParams,
