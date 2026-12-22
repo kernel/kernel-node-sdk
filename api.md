@@ -591,6 +591,7 @@ Types:
 - <code><a href="./src/resources/vaults/vaults.ts">Vault</a></code>
 - <code><a href="./src/resources/vaults/vaults.ts">VaultEcEncryptionKey</a></code>
 - <code><a href="./src/resources/vaults/vaults.ts">VaultEncryptionKey</a></code>
+- <code><a href="./src/resources/vaults/vaults.ts">VaultHpkeEncryptionKey</a></code>
 - <code><a href="./src/resources/vaults/vaults.ts">VaultRsaEncryptionKey</a></code>
 
 Methods:

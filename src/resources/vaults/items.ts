@@ -1191,12 +1191,12 @@ export interface CredentialVaultFieldInput {
    * you run your own credential collection web app and want values encrypted in the
    * browser, sent to your backend still encrypted, and forwarded to Kernel's API
    * still encrypted. In every other case, including server-side code that already
-   * holds the plaintext, use value. The field's value encrypted client-side as a
-   * compact JWE to the key from GET
-   * /vaults/{id_or_name}/encryption_key?alg=RSA-OAEP-256, with the returned kid, alg
-   * and enc in the protected header. Compression is not supported. The decrypted
-   * value follows the same rules as value, including that an empty string clears the
-   * field on update. A kid that is not this vault's key returns 400
+   * holds the plaintext, use value. Request a key from GET
+   * /vaults/{id_or_name}/encryption_key with alg=RSA-OAEP-256 for compact JWE (kid,
+   * alg and enc in the protected header, no compression), or alg=HPKE-ML-KEM-768 for
+   * the hpke-v1 envelope described on VaultHPKEEncryptionKey. The decrypted value
+   * follows the same rules as value, including that an empty string clears the field
+   * on update. A kid that is not this vault's key returns 400
    * encryption_key_mismatch; fetch the key again and re-encrypt. Other malformed or
    * undecryptable values return 400 invalid_request. The whole request body is
    * limited to 128 KiB.
@@ -1275,12 +1275,12 @@ export interface CredentialVaultFieldUpdate {
    * you run your own credential collection web app and want values encrypted in the
    * browser, sent to your backend still encrypted, and forwarded to Kernel's API
    * still encrypted. In every other case, including server-side code that already
-   * holds the plaintext, use value. The field's value encrypted client-side as a
-   * compact JWE to the key from GET
-   * /vaults/{id_or_name}/encryption_key?alg=RSA-OAEP-256, with the returned kid, alg
-   * and enc in the protected header. Compression is not supported. The decrypted
-   * value follows the same rules as value, including that an empty string clears the
-   * field on update. A kid that is not this vault's key returns 400
+   * holds the plaintext, use value. Request a key from GET
+   * /vaults/{id_or_name}/encryption_key with alg=RSA-OAEP-256 for compact JWE (kid,
+   * alg and enc in the protected header, no compression), or alg=HPKE-ML-KEM-768 for
+   * the hpke-v1 envelope described on VaultHPKEEncryptionKey. The decrypted value
+   * follows the same rules as value, including that an empty string clears the field
+   * on update. A kid that is not this vault's key returns 400
    * encryption_key_mismatch; fetch the key again and re-encrypt. Other malformed or
    * undecryptable values return 400 invalid_request. The whole request body is
    * limited to 128 KiB.

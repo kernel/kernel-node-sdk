@@ -109,6 +109,7 @@ export {
   type Vault,
   type VaultEcEncryptionKey,
   type VaultEncryptionKey,
+  type VaultHpkeEncryptionKey,
   type VaultRsaEncryptionKey,
   type VaultListParams,
   type VaultRetrieveEncryptionKeyParams,
