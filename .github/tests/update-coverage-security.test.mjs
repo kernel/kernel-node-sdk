@@ -812,10 +812,17 @@ export interface WidgetCreateParams {
     commit('t@example.com');
     assert.deepEqual(check(), []);
     assert.deepEqual(adding('Set `auto_start` and `idle_timeout`.'), ['idle_timeout']);
-    // A person moving a mention on main confirms nothing.
+    // A person's copy of a line on main can stay but confirms nothing else.
     git('reset', '-q', '--hard', main);
     adding("Other widgets don't support `idle_timeout`.");
     commit('t@example.com');
+    assert.deepEqual(check(), []);
+    assert.deepEqual(adding('Set `idle_timeout`.'), ['idle_timeout']);
+    // So can a restriction a person writes.
+    git('reset', '-q', '--hard', main);
+    adding("Small widgets don't support `idle_timeout` either.");
+    commit('t@example.com');
+    assert.deepEqual(check(), []);
     assert.deepEqual(adding('Set `idle_timeout`.'), ['idle_timeout']);
     // A person turning it into instructions does.
     git('reset', '-q', '--hard', main);

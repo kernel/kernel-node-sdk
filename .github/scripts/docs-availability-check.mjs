@@ -56,6 +56,8 @@ for (const file of sources) {
 }
 const isLimited = (name) => limited.has(name) || limited.has(name.split('.')[0]);
 
+const isRestriction = (line) => LIMITED.test(line) || UNSUPPORTED.test(line);
+
 const confirmed = new Set();
 const mainLines = new Map();
 for (const path of git('ls-tree', '-r', '-z', '--name-only', main).split('\0')) {
@@ -64,20 +66,25 @@ for (const path of git('ls-tree', '-r', '-z', '--name-only', main).split('\0')) 
   mainLines.set(path, text.split('\n'));
   if (LIMITED_PAGE.test(text)) continue;
   for (const line of text.split('\n')) {
-    if (LIMITED.test(line) || UNSUPPORTED.test(line)) continue;
+    if (isRestriction(line)) continue;
     for (const name of names(line).keys()) if (!isLimited(name)) confirmed.add(name);
   }
 }
 const onMain = new Set([...mainLines.values()].flat());
+const personLines = new Set();
 for (const entry of git('log', '--no-merges', '--format=%H %ae', `${main}..HEAD`).split('\n')) {
   const [sha, email] = entry.split(' ');
   if (!sha || email === BOT) continue;
   const added = new Map();
   const diff = git('show', '--format=', '--unified=0', sha, '--', '*.mdx');
   for (const [, sign, line] of diff.matchAll(/^([+-])(?!\+\+ |-- )(.*)/gm)) {
-    // Lines from main were judged above, so moving or replacing one changes nothing
-    // here. Editing a line that only the update branch has doesn't confirm its names.
-    if (onMain.has(line)) continue;
+    // A line that repeats main or states a restriction can stay as a person wrote it,
+    // but doesn't confirm its names anywhere else.
+    if (onMain.has(line) || isRestriction(line)) {
+      if (sign === '+') personLines.add(line);
+      continue;
+    }
+    // Editing a line that only the update branch has doesn't confirm its names.
     for (const name of names(line).keys()) added.set(name, (added.get(name) ?? 0) + (sign === '+' ? 1 : -1));
   }
   for (const [name, lines] of added) if (lines > 0) confirmed.add(name);
@@ -94,7 +101,7 @@ for (const path of `${changed}${untracked}`.split('\0').filter(Boolean)) {
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     const left = unchanged.get(line) ?? 0;
     unchanged.set(line, left - 1);
-    if (left > 0) continue;
+    if (left > 0 || personLines.has(line)) continue;
     for (const [name, written] of names(line)) {
       if (sdkNames.has(name) && !confirmed.has(name)) problems.add(`${path}: ${written}`);
     }
