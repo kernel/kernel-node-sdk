@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.167.0](https://github.com/kernel/kernel-node-sdk/compare/v0.166.0...v0.167.0) (2026-12-22)
+
+
+### Features
+
+* Support vaults and location on browser pool acquire ([c31c2e6](https://github.com/kernel/kernel-node-sdk/commit/c31c2e6f6cee23798e09eddbfc3b44595a8a7053))
+
 ## [0.166.0](https://github.com/kernel/kernel-node-sdk/compare/v0.165.0...v0.166.0) (2026-12-22)
 
 
