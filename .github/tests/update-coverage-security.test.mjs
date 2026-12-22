@@ -812,7 +812,12 @@ export interface WidgetCreateParams {
     commit('t@example.com');
     assert.deepEqual(check(), []);
     assert.deepEqual(adding('Set `auto_start` and `idle_timeout`.'), ['idle_timeout']);
-    // So does a person turning a mention on main into instructions.
+    // A person moving a mention on main confirms nothing.
+    git('reset', '-q', '--hard', main);
+    adding("Other widgets don't support `idle_timeout`.");
+    commit('t@example.com');
+    assert.deepEqual(adding('Set `idle_timeout`.'), ['idle_timeout']);
+    // A person turning it into instructions does.
     git('reset', '-q', '--hard', main);
     write('docs/other.mdx', 'Set `idle_timeout` on other widgets.\n');
     commit('t@example.com');

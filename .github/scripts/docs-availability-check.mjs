@@ -75,8 +75,9 @@ for (const entry of git('log', '--no-merges', '--format=%H %ae', `${main}..HEAD`
   const added = new Map();
   const diff = git('show', '--format=', '--unified=0', sha, '--', '*.mdx');
   for (const [, sign, line] of diff.matchAll(/^([+-])(?!\+\+ |-- )(.*)/gm)) {
-    // Editing a line that only the update branch has doesn't confirm its names.
-    if (sign === '-' && onMain.has(line)) continue;
+    // Lines from main were judged above, so moving or replacing one changes nothing
+    // here. Editing a line that only the update branch has doesn't confirm its names.
+    if (onMain.has(line)) continue;
     for (const name of names(line).keys()) added.set(name, (added.get(name) ?? 0) + (sign === '+' ? 1 : -1));
   }
   for (const [name, lines] of added) if (lines > 0) confirmed.add(name);
