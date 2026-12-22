@@ -722,7 +722,17 @@ test('update-docs.yml: docs only gain API names that people have documented as a
     };
     write(
       'sdk/src/resources/widgets.ts',
-      `export interface WidgetCreateParams {
+      `export class Widgets extends APIResource {
+  create(body: WidgetCreateParams) {}
+  pause(id: string) {}
+  /** Lists widgets. Available only to organizations with an allocation. */
+  list() {}
+}
+/** Gizmos are in beta. */
+export class Gizmos extends APIResource {
+  list() {}
+}
+export interface WidgetCreateParams {
   max_size?: number;
   auto_start?: boolean;
   /** Returns 409 \`widget_paused\` when paused. */
@@ -737,52 +747,66 @@ test('update-docs.yml: docs only gain API names that people have documented as a
 }
 `,
     );
-    write('docs/widgets.mdx', 'Set `max_size` to at most 10. Read `pin_address`.\n');
+    const base = 'Call `widgets.create()`, `widgets.list()` or `gizmos.list()`.\nRead `pin_address`.\n';
+    write('docs/widgets.mdx', `${base}Set \`max_size\` to at most 10.\n`);
     write('docs/other.mdx', "Other widgets don't support `idle_timeout`.\n");
     write('docs/colors.mdx', 'Color schemes are in closed beta.\n\nSet `color_scheme` to choose one.\n');
     git('init', '-q', '-b', 'main');
     const main = commit('t@example.com');
 
-    const check = (change) => {
-      if (change !== undefined) write('docs/widgets.mdx', change);
+    const check = () => {
       const result = spawnSync('node', [script, '../sdk'], {
         cwd: docsDir,
         encoding: 'utf8',
         env: { ...process.env, MAIN_SHA: main },
       });
-      const reported = [...result.stderr.matchAll(/^[\w-]+\.mdx: (\w+)$/gm)].map((match) => match[1]);
+      const reported = [...result.stderr.matchAll(/^[\w-]+\.mdx: ([\w.]+)$/gm)].map((match) => match[1]);
       assert.equal(result.status, reported.length > 0 ? 1 : 0, result.stderr);
       return reported;
     };
-    const base = 'Set `max_size` to at most 10. Read `pin_address`.\n';
+    const adding = (text) => {
+      write('docs/widgets.mdx', `${base}${text}\n`);
+      return check();
+    };
 
     assert.deepEqual(check(), []);
-    // Corrections to documented names pass, in any SDK's casing. So do names outside the SDK.
-    assert.deepEqual(check('Set `MaxSize` to at most 20 with `my_helper`. Read `pin_address`.\n'), []);
+    // Documented names pass in any SDK's casing, and so do names outside the SDK.
+    assert.deepEqual(adding('Set `MaxSize` to at most 20 with `my_helper` and `Widgets.create()`.'), []);
     // The SDK having a name, or saying nothing about its availability, isn't proof.
-    assert.deepEqual(check(`${base}Set \`auto_start\`.\n`), ['auto_start']);
-    assert.deepEqual(check(`${base}Set \`AutoStart\`.\n`), ['auto_start']);
-    assert.deepEqual(check(`${base}Expect \`409 widget_paused\`.\n`), ['widget_paused']);
-    assert.deepEqual(check(`${base}Set \`mode: 'turbo'\`.\n`), ['mode', 'turbo']);
-    // Nor is a mention that says it isn't supported, or a page about a beta.
-    assert.deepEqual(check(`${base}Set \`idle_timeout\`.\n`), ['idle_timeout']);
-    assert.deepEqual(check(`${base}Set \`color_scheme\`.\n`), ['color_scheme']);
-    // A name the SDK describes as limited can stay where it is but not spread.
-    assert.deepEqual(check(`${base}Set \`pin_address\`.\n`), ['pin_address']);
+    assert.deepEqual(adding('Set `auto_start`.'), ['auto_start']);
+    assert.deepEqual(adding('Set `AutoStart`.'), ['AutoStart']);
+    assert.deepEqual(adding('Expect `409 widget_paused`.'), ['widget_paused']);
+    assert.deepEqual(adding("Set `mode: 'turbo'`."), ['mode', 'turbo']);
+    assert.deepEqual(adding('Call `client.widgets.pause(id)`.'), ['widgets.pause']);
+    // Nor is a mention on main that says it isn't supported, or a page about a beta.
+    assert.deepEqual(adding('Set `idle_timeout`.'), ['idle_timeout']);
+    assert.deepEqual(adding('Set `color_scheme`.'), ['color_scheme']);
+    // Lines about names the SDK describes as limited can stay but not change or spread.
+    assert.deepEqual(adding('Set `pin_address`.'), ['pin_address']);
+    assert.deepEqual(adding('Then call `widgets.list()`.'), ['widgets.list']);
+    assert.deepEqual(adding('Then call `gizmos.list()`.'), ['gizmos.list']);
+    // Turning a mention into instructions doesn't pass because the name was there.
+    write('docs/other.mdx', 'Set `idle_timeout` on other widgets.\n');
+    assert.deepEqual(adding(''), ['idle_timeout']);
+    git('checkout', '-q', 'other.mdx');
     // New pages are checked too.
     write('docs/new.mdx', 'Set `auto_start`.\n');
-    assert.deepEqual(check(base), ['auto_start']);
+    assert.deepEqual(check(), ['auto_start']);
     rmSync(join(docsDir, 'new.mdx'));
 
-    // Names already on the update branch need proof unless a person added them.
-    check(`${base}Set \`auto_start\`.\n`);
+    // Names a bot commit added need proof, even after a person edits the same line.
+    adding('Set `auto_start`.');
     commit('260533166+kernel-internal[bot]@users.noreply.github.com');
     assert.deepEqual(check(), ['auto_start']);
+    adding('You can set `auto_start`.');
+    commit('t@example.com');
+    assert.deepEqual(check(), ['auto_start']);
+    // A person adding the name confirms it, and only it.
     git('reset', '-q', '--hard', main);
-    check(`${base}Set \`auto_start\`.\n`);
+    adding('Set `auto_start`.');
     commit('t@example.com');
     assert.deepEqual(check(), []);
-    assert.deepEqual(check(`${base}Set \`auto_start\` and \`idle_timeout\`.\n`), ['idle_timeout']);
+    assert.deepEqual(adding('Set `auto_start` and `idle_timeout`.'), ['idle_timeout']);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

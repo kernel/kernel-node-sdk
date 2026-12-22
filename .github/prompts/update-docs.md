@@ -72,10 +72,11 @@ about a confirmed feature, such as a changed limit or default, needs no other pr
 When you can't tell, leave the feature out of the docs, including indirect mentions, and
 list it in the report for a person to decide.
 
-`node ../.github/scripts/docs-availability-check.mjs ../sdk` reports API names your
-changes add without that proof. Run it before you finish and remove what it reports; do
-not reword text to get past it. The workflow runs it again and publishes nothing if it
-fails. It only sees names, so apply the rule yourself to behavior described in prose.
+`node ../.github/scripts/docs-availability-check.mjs ../sdk` reports API names
+without that proof on the lines you add or change. Run it before you finish and undo the
+edits it reports; do not reword text to get past it. The workflow runs it again and
+publishes nothing if it fails. It only sees names, so apply the rule yourself to behavior
+described in prose.
 
 ## Audit
 
