@@ -1365,6 +1365,15 @@ export interface BrowserPoolAcquireParams {
   acquire_timeout_seconds?: number;
 
   /**
+   * Optional timezone and locale overrides to apply before returning the acquired
+   * browser. Each omitted field keeps the browser's current location (the pool
+   * proxy's configured geography when available, otherwise the browser region
+   * default). Like viewport and cookies, a browser released back to the pool with
+   * reuse keeps its location.
+   */
+  location?: BrowsersAPI.BrowserLocationRequest;
+
+  /**
    * Optional human-readable name for the acquired browser session, used to find it
    * later in the dashboard. Must be unique among active sessions within the pool's
    * project. Applies to this lease only and is cleared when the browser is released
@@ -1410,6 +1419,14 @@ export interface BrowserPoolAcquireParams {
    * lease.
    */
   telemetry?: BrowserPoolAcquireParams.Telemetry | null;
+
+  /**
+   * Project-scoped vaults to link to the acquired browser session. Links are
+   * immutable for the rest of the lease. A browser acquired with vaults is destroyed
+   * and replaced on release instead of being reused, so vault-filled state cannot
+   * leak into another lease.
+   */
+  vaults?: Array<BrowsersAPI.VaultReference>;
 }
 
 export namespace BrowserPoolAcquireParams {
@@ -1536,8 +1553,8 @@ export interface BrowserPoolReleaseParams {
    * Defaults to true. A reused browser keeps the configuration it was created with,
    * so it does not pick up pool configuration changes made while it was in use.
    * Release with `reuse: false`, or flush the pool afterward, to rebuild it with the
-   * current configuration. Browsers loaded with an acquire-time profile are always
-   * destroyed and replaced, even when reuse is true.
+   * current configuration. Browsers loaded with an acquire-time profile or linked to
+   * vaults are always destroyed and replaced, even when reuse is true.
    */
   reuse?: boolean;
 }
